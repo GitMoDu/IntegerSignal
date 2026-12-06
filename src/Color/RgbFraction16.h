@@ -5,6 +5,7 @@
 #include "../Trigonometry/Trigonometry.h"
 #include "Hsv.h"
 #include "Oklch.h"
+#include "OklchSaturation.h"
 
 namespace IntegerSignal
 {
@@ -183,8 +184,8 @@ namespace IntegerSignal
 		}
 
 		/// <summary>
-		/// Convert Oklch to a linear-light fractional RGB color.
-		/// Out-of-gamut components are clamped to [0, 1].
+		/// Convert OKLCH with approximate perceptual lightness and hue and absolute chroma to linear RGB.
+		/// Out-of-gamut components are clamped to [0, 1]. Lightness is not physical LED luminance.
 		/// </summary>
 		/// <param name="lightness">Oklch lightness in UQ0.15.</param>
 		/// <param name="chroma">Oklch chroma in UQ0.15; values may exceed one unit.</param>
@@ -201,7 +202,38 @@ namespace IntegerSignal
 		}
 
 		/// <summary>
-		/// Convert HSV (UQ0.15) to a fractional RGB color.
+		/// OKLCH-based relative saturation to linear UQ0.15 RGB, not HSLuv. Saturation approaches the
+		/// hue/lightness gamut boundary; equal saturation across hues does not imply equal chroma.
+		/// Lightness/saturation are UQ0.15 [0, 32768]; hue is modular. Slow on 8-bit AVR.
+		/// </summary>
+		inline color_t ColorOklchRelative(const ufraction16_t lightness, const ufraction16_t saturation,
+			const Trigonometry::angle_t hue)
+		{
+			return Oklch::TemplateOklchRelative<color_t, component_t, COMPONENT_MAX>(lightness, saturation, hue,
+				[](const component_t red, const component_t green, const component_t blue)
+				{
+					return Color(red, green, blue);
+				});
+		}
+
+		/// <summary>
+		/// OKLCH-based pastel saturation to linear UQ0.15 RGB, not HPLuv. The conservative hue-independent
+		/// bound keeps chroma consistent across hues at equal lightness/saturation but limits vividness.
+		/// Lightness/saturation are UQ0.15 [0, 32768]; hue is modular. Slower than HSV on 8-bit AVR.
+		/// </summary>
+		inline color_t ColorOklchPastel(const ufraction16_t lightness, const ufraction16_t saturation,
+			const Trigonometry::angle_t hue)
+		{
+			return Oklch::TemplateOklchPastel<color_t, component_t, COMPONENT_MAX>(lightness, saturation, hue,
+				[](const component_t red, const component_t green, const component_t blue)
+				{
+					return Color(red, green, blue);
+				});
+		}
+
+		/// <summary>
+		/// Convert HSV (UQ0.15) to a fractional RGB color. HSV is fast and intuitive, but equal
+		/// value does not imply equal perceived lightness across hues.
 		/// Hue, saturation, and value are ufraction16_t in [0, UFraction16::FRACTION_1X].
 		/// Hue wraps modulo unit and is internally mapped to 6 equal segments.
 		/// </summary>
@@ -221,7 +253,8 @@ namespace IntegerSignal
 		/// <summary>
 		/// Convert HSV to a fractional RGB color where hue is an angle_t (modular full-rotation index).
 		/// Saturation and value are fractional components in [0, COMPONENT_MAX].
-		/// Uses native UQ0.15 saturation and value arithmetic.
+		/// Uses native UQ0.15 arithmetic. HSV is fast, but equal value does not imply equal perceived
+		/// lightness across hues.
 		/// </summary>
 		/// <param name="hue">Modular angle in [0, Trigonometry::ANGLE_RANGE].</param>
 		/// <param name="saturation">Saturation in [0, COMPONENT_MAX].</param>

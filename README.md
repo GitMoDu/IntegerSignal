@@ -57,6 +57,19 @@ Top-level includes (only headers directly in `src/`):
 
 The trigonometry lookup-table size can be selected as 64 or 256 entries with `INTEGER_TRIGONOMETRY_LUT` before including the trigonometry header. The default is 256 entries.
 
+### Choosing a color model
+
+| Model | When to use it |
+| --- | --- |
+| **HSV** | Fast, intuitive hue control. Equal value does not mean equal perceived lightness across hues. |
+| **OKLCH** | Approximately perceptual lightness and hue with **absolute chroma**. Out-of-gamut RGB components are clipped. |
+| **OKLCH relative** | Saturation spans the available chroma at each hue and lightness, making vivid colors convenient; equal saturation does not imply equal chroma across hues. |
+| **OKLCH pastel** | Uses a conservative hue-independent chroma bound at each lightness. Equal lightness and saturation give the same mathematical chroma across hues, but vividness is limited. |
+
+OKLCH lightness approximates perceived lightness, not physical LED luminance. The saturation variants are OKLCH-based, **not HSLuv or HPLuv**. Output is linear RGB; LED calibration may be needed.
+
+On slow 8-bit MCUs such as AVR, HSV is much faster than OKLCH, especially relative saturation. Consider caching colors rather than recalculating them per pixel.
+
 ### Fractions and scales (minimal usage)
 
 ```cpp

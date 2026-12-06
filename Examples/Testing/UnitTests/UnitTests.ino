@@ -32,6 +32,7 @@
 #include "SignedFilterTest.h"
 #include "StrengthFilterTest.h"
 #include "ColorTest.h"
+#include "OklchSaturationTest.h"
 #include "LinearInterpolateTest.h"
 
 inline void PrintPlaform();
@@ -65,6 +66,7 @@ void setup()
 	pass &= IntegerSignal::BitScale::Test::RunTests<MaxIterations>();
 	pass &= IntegerSignal::SquareRoot::Test::RunTests<MaxIterations>();
 	pass &= IntegerSignal::Color::Test::RunTests();
+	pass &= IntegerSignal::Color::Test::OklchSaturation::RunTests();
 
 #if !defined(ARDUINO_ARCH_AVR) // AVR doesn't have enought flash for all tests at the same time, pick a few or run a better micro.
 	pass &= IntegerSignal::FixedPoint::FactorScale::Test::RunTests<MaxIterations>();

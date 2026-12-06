@@ -11,6 +11,7 @@
 #include "FactorScale.h"
 #include "Trigonometry.h"
 #include "Colors.h"
+#include "OklchSaturationBenchmark.h"
 
 using namespace IntegerSignal;
 
@@ -41,6 +42,9 @@ void setup()
 	Serial.println(F("ScalarFraction"));
 	BenchmarkUFraction<>();
 	BenchmarkFraction<>();
+	Serial.println();
+
+	IntegerSignal::Color::Benchmark::OklchSaturation();
 	Serial.println();
 
 	Serial.println(F("Mix"));

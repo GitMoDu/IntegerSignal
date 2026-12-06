@@ -5,6 +5,7 @@
 #include "../Trigonometry/Trigonometry.h"
 #include "Hsv.h"
 #include "Oklch.h"
+#include "OklchSaturation.h"
 
 namespace IntegerSignal
 {
@@ -223,7 +224,8 @@ namespace IntegerSignal
 		}
 
 		/// <summary>
-		/// Convert Oklch to packed linear-light ARGB8 (alpha = 255). Out-of-gamut components are clamped.
+		/// Convert OKLCH with approximate perceptual lightness and hue and absolute chroma to linear ARGB8.
+		/// Out-of-gamut components are clamped. Lightness is not physical LED luminance.
 		/// </summary>
 		/// <param name="lightness">Oklch lightness in UQ0.15.</param>
 		/// <param name="chroma">Oklch chroma in UQ0.15; values may exceed one unit.</param>
@@ -233,6 +235,36 @@ namespace IntegerSignal
 			const Trigonometry::angle_t hue)
 		{
 			return Oklch::TemplateOklch<color_t, component_t, COMPONENT_MAX>(lightness, chroma, hue,
+				[](const component_t red, const component_t green, const component_t blue)
+				{
+					return Color(red, green, blue);
+				});
+		}
+
+		/// <summary>
+		/// OKLCH-based relative saturation to opaque linear RGB, not HSLuv. Saturation approaches the
+		/// hue/lightness gamut boundary; equal saturation across hues does not imply equal chroma.
+		/// Lightness/saturation are UQ0.15 [0, 32768]; hue is modular. Slow on 8-bit AVR.
+		/// </summary>
+		inline color_t ColorOklchRelative(const ufraction16_t lightness, const ufraction16_t saturation,
+			const Trigonometry::angle_t hue)
+		{
+			return Oklch::TemplateOklchRelative<color_t, component_t, COMPONENT_MAX>(lightness, saturation, hue,
+				[](const component_t red, const component_t green, const component_t blue)
+				{
+					return Color(red, green, blue);
+				});
+		}
+
+		/// <summary>
+		/// OKLCH-based pastel saturation to opaque linear RGB, not HPLuv. The conservative hue-independent
+		/// bound keeps chroma consistent across hues at equal lightness/saturation but limits vividness.
+		/// Lightness/saturation are UQ0.15 [0, 32768]; hue is modular. Slower than HSV on 8-bit AVR.
+		/// </summary>
+		inline color_t ColorOklchPastel(const ufraction16_t lightness, const ufraction16_t saturation,
+			const Trigonometry::angle_t hue)
+		{
+			return Oklch::TemplateOklchPastel<color_t, component_t, COMPONENT_MAX>(lightness, saturation, hue,
 				[](const component_t red, const component_t green, const component_t blue)
 				{
 					return Color(red, green, blue);
@@ -250,7 +282,8 @@ namespace IntegerSignal
 		}
 
 		/// <summary>
-		/// Convert HSV (UQ0.15) to RGB8.
+		/// Convert HSV (UQ0.15) to RGB8. HSV is fast and intuitive, but equal value does not imply
+		/// equal perceived lightness across hues.
 		/// Hue, saturation, and value are ufraction16_t in [0, UFraction16::FRACTION_1X].
 		/// Hue wraps modulo unit and is internally mapped to 6 equal segments.
 		/// </summary>
@@ -270,7 +303,7 @@ namespace IntegerSignal
 		/// <summary>
 		/// Convert HSV to RGB8 where hue is an angle_t (modular full-rotation index)
 		/// and saturation/value are 8-bit components [0..255].
-		/// Uses native 8-bit saturation and value arithmetic.
+		/// Uses fast native 8-bit arithmetic; equal value does not imply equal perceived lightness across hues.
 		/// </summary>
 		/// <param name="hue">Modular angle in [0, Trigonometry::ANGLE_RANGE].</param>
 		/// <param name="saturation">Saturation [0..255].</param>
