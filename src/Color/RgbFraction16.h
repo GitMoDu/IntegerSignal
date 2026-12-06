@@ -59,7 +59,7 @@ namespace IntegerSignal
 
 		/// <summary>
 		/// Construct a fractional color from 8-bit RGB components.
-		/// Each channel is mapped to UQ0.15 using UFraction16::GetScalar.
+		/// Each channel is mapped to UQ0.15 using UFraction16::GetScalarConstexpr.
 		/// </summary>
 		/// <param name="red">Red [0..255].</param>
 		/// <param name="green">Green [0..255].</param>
@@ -68,9 +68,9 @@ namespace IntegerSignal
 		static constexpr color_t Color8(const uint8_t red, const uint8_t green, const uint8_t blue)
 		{
 			return color_t{
-				UFraction16::GetScalar<uint8_t>(red, UINT8_MAX),
-				UFraction16::GetScalar<uint8_t>(green, UINT8_MAX),
-				UFraction16::GetScalar<uint8_t>(blue, UINT8_MAX)
+				UFraction16::GetScalarConstexpr<uint8_t>(red, UINT8_MAX),
+				UFraction16::GetScalarConstexpr<uint8_t>(green, UINT8_MAX),
+				UFraction16::GetScalarConstexpr<uint8_t>(blue, UINT8_MAX)
 			};
 		}
 

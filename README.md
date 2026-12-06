@@ -23,7 +23,8 @@ Header-only C++ library for fast, deterministic, integer-only signal processing 
 - Unsigned: UQ0.7, UQ0.15, UQ0.31
 - Signed: Q0.6, Q0.14, Q0.30
 - Typed constants for 1.0 and −1.0
-- Operations: multiply by a fractional scalar, interpolate with a fractional scalar, compute scalars from numerator/denominator with clamping
+- Operations: multiply by a fractional scalar, interpolate with a fractional scalar, compute scalars from numerator/denominator
+- Scalar conversion is unchecked: callers must ensure a nonzero denominator and a ratio in [0, 1] (unsigned) or [-1, 1] (signed). Apply any required limits before calling; invalid inputs have no guaranteed result. Exact 1.0 and -1.0 are supported, and conversion truncates toward zero.
 
 #### Fixed-point Scale factors (values below and above 1.0)
 - Unsigned and signed 8-bit, 16-bit, and 32-bit formats
@@ -68,6 +69,10 @@ uint16_t scaled = FixedPoint::ScalarFraction::Fraction<uint16_t>(s, 400); // -> 
 
 // Interpolate between 100 and 500 at 3/4
 uint16_t y = FixedPoint::ScalarFraction::Interpolate<uint16_t>(s, 100, 500); // -> 400
+
+// Limit an uncertain input explicitly; the denominator is known to be positive.
+int16_t input = 1200;
+auto bounded = FixedPoint::ScalarFraction::GetScalarU16(LimitValue<int16_t>(input, 0, 1023), int16_t(1023));
 
 // Scale factor: map 0..1023 to 0..255
 auto k = FixedPoint::FactorScale::GetFactor16(255, 1023);

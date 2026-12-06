@@ -23,6 +23,20 @@ namespace IntegerSignal
 				using Base = QFormatUnsigned::TemplateFormat<uint8_t>;
 
 				static constexpr auto FRACTION_1X = Base::SCALAR_UNIT;
+
+				template<typename T>
+				static constexpr scalar_t GetScalarConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetScalar(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+						? GetScalarConstexpr(numerator, denominator)
+						: QFormatUnsigned::Scalar::GetScalarU8(numerator, denominator);
+				}
 			};
 
 			/// <summary>
@@ -33,6 +47,20 @@ namespace IntegerSignal
 				using Base = QFormatUnsigned::TemplateFormat<uint16_t>;
 
 				static constexpr auto FRACTION_1X = Base::SCALAR_UNIT;
+
+				template<typename T>
+				static constexpr scalar_t GetScalarConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetScalar(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+						? GetScalarConstexpr(numerator, denominator)
+						: QFormatUnsigned::Scalar::GetScalarU16(numerator, denominator);
+				}
 			};
 
 			/// <summary>
@@ -43,6 +71,20 @@ namespace IntegerSignal
 				using Base = QFormatUnsigned::TemplateFormat<uint32_t>;
 
 				static constexpr auto FRACTION_1X = Base::SCALAR_UNIT;
+
+				template<typename T>
+				static constexpr scalar_t GetScalarConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetScalar(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+						? GetScalarConstexpr(numerator, denominator)
+						: QFormatUnsigned::Scalar::GetScalarU32(numerator, denominator);
+				}
 			};
 
 			/// <summary>
@@ -54,6 +96,20 @@ namespace IntegerSignal
 
 				static constexpr auto FRACTION_1X = Base::SCALAR_UNIT;
 				static constexpr auto FRACTION_1X_NEGATIVE = Base::SCALAR_UNIT_NEGATIVE;
+
+				template<typename T>
+				static constexpr scalar_t GetScalarConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetScalar(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+						? GetScalarConstexpr(numerator, denominator)
+						: QFormatSigned::Scalar::GetScalarS8(numerator, denominator);
+				}
 			};
 
 			/// <summary>
@@ -65,6 +121,20 @@ namespace IntegerSignal
 
 				static constexpr auto FRACTION_1X = Base::SCALAR_UNIT;
 				static constexpr auto FRACTION_1X_NEGATIVE = Base::SCALAR_UNIT_NEGATIVE;
+
+				template<typename T>
+				static constexpr scalar_t GetScalarConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetScalar(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+						? GetScalarConstexpr(numerator, denominator)
+						: QFormatSigned::Scalar::GetScalarS16(numerator, denominator);
+				}
 			};
 
 			/// <summary>
@@ -76,6 +146,20 @@ namespace IntegerSignal
 
 				static constexpr auto FRACTION_1X = Base::SCALAR_UNIT;
 				static constexpr auto FRACTION_1X_NEGATIVE = Base::SCALAR_UNIT_NEGATIVE;
+
+				template<typename T>
+				static constexpr scalar_t GetScalarConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetScalar(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+						? GetScalarConstexpr(numerator, denominator)
+						: QFormatSigned::Scalar::GetScalarS32(numerator, denominator);
+				}
 			};
 
 			/// <summary>
@@ -158,8 +242,9 @@ namespace IntegerSignal
 			using namespace FractionAliases;
 
 			/// <summary>
-			/// Helpers to compute a scalar from numerator/denominator.
-			/// Unsigned results clamp to [0, 1]; signed results clamp to [-1, 1].
+			/// Helpers to compute a scalar from numerator/denominator without validation or clamping.
+			/// Callers must supply a nonzero denominator and a ratio in [0, 1] (unsigned) or [-1, 1] (signed).
+			/// Constexpr conversion also requires the scaled numerator to fit its intermediate type.
 			/// </summary>
 			namespace Scalar
 			{

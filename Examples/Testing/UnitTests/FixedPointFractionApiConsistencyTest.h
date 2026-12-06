@@ -16,6 +16,21 @@ namespace IntegerSignal
 					Serial.println(F("Starting split scalar API consistency tests..."));
 					bool pass = true;
 
+					volatile uint32_t classNumeratorSource = 3;
+					volatile uint32_t classDenominatorSource = 7;
+					const uint32_t classNumerator = classNumeratorSource;
+					const uint32_t classDenominator = classDenominatorSource;
+					if (UFraction8::GetScalar(uint8_t(classNumerator), uint8_t(classDenominator)) != 54
+						|| UFraction16::GetScalar(uint16_t(classNumerator), uint16_t(classDenominator)) != 14043
+						|| UFraction32::GetScalar(classNumerator, classDenominator) != 920350134u
+						|| Fraction8::GetScalar<int8_t>(-int8_t(classNumerator), int8_t(classDenominator)) != -27
+						|| Fraction16::GetScalar<int16_t>(-int16_t(classNumerator), int16_t(classDenominator)) != -7021
+						|| Fraction32::GetScalar(-int32_t(classNumerator), int32_t(classDenominator)) != -460175067)
+					{
+						Serial.println(F("Class GetScalar runtime mismatch"));
+						pass = false;
+					}
+
 					const uint16_t unsignedNumerators[] = { 0u, 1u, 3u, 7u, 15u, 31u, 63u, 127u, 255u, 256u, 1023u, 4095u, 16383u, 32767u, 65535u };
 					const uint16_t unsignedDenominators[] = { 0u, 1u, 2u, 3u, 5u, 7u, 11u, 127u, 255u, 256u, 1023u, 4095u, 16384u, 32768u, 65535u };
 
@@ -25,6 +40,8 @@ namespace IntegerSignal
 						{
 							const uint16_t numerator = unsignedNumerators[n];
 							const uint16_t denominator = unsignedDenominators[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 
 							const uint8_t d8 = denominator > UINT8_MAX ? UINT8_MAX : (uint8_t)denominator;
 							const uint8_t n8 = numerator > UINT8_MAX ? UINT8_MAX : (uint8_t)numerator;
@@ -189,8 +206,11 @@ namespace IntegerSignal
 						{
 							const int16_t numerator = signedNumerators[n];
 							const int16_t denominator = signedDenominators[d];
-							const int8_t numerator8 = (int8_t)numerator;
-							const int8_t denominator8 = (int8_t)denominator;
+							if (!ValidSignedRatio(numerator, denominator))
+								continue;
+							const int8_t denominator8 = static_cast<int8_t>(LimitValue<int16_t, INT8_MIN, INT8_MAX>(denominator));
+							const int16_t magnitude8 = denominator8 < 0 ? -int16_t(denominator8) : denominator8;
+							const int8_t numerator8 = static_cast<int8_t>(LimitValue<int16_t>(numerator, -magnitude8, MinValue<int16_t>(magnitude8, INT8_MAX)));
 
 							const Fraction8::scalar_t runtime8 = QFormatSigned::Scalar::Runtime::GetScalarS8(numerator8, denominator8);
 							const Fraction8::scalar_t constexpr8 = QFormatSigned::Scalar::Constexpr::GetScalarS8(numerator8, denominator8);
@@ -210,7 +230,7 @@ namespace IntegerSignal
 							}
 							const Fraction8::scalar_t expectedAutoS8 =
 #if defined(__AVR__)
-								((numerator8 >= 0 && denominator8 > 0) ? runtime8 : constexpr8);
+								runtime8;
 #else
 								constexpr8;
 #endif
@@ -248,7 +268,7 @@ namespace IntegerSignal
 							}
 							const Fraction16::scalar_t expectedAutoS16 =
 #if defined(__AVR__)
-								((numerator >= 0 && denominator > 0) ? runtime16 : constexpr16);
+								runtime16;
 #else
 								constexpr16;
 #endif

@@ -30,7 +30,7 @@ void BenchmarkUFraction()
 	uint32_t DurationTotal = 0;
 
 	Serial.println(F("\tUQ0.7 GetScalar"));
-	Serial.print(F("\t(Constexpr)\t"));
+	Serial.print(F("\t\t(Constexpr)\t"));
 	uint8_t numeratorU8 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -46,7 +46,7 @@ void BenchmarkUFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_u8_path_t, BenchmarkScalarGetPath::ConstexprTag>();
 	Serial.println();
 
-	Serial.print(F("\t(Runtime)\t"));
+	Serial.print(F("\t\t(Runtime)\t"));
 	numeratorU8 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -63,7 +63,7 @@ void BenchmarkUFraction()
 	Serial.println();
 
 	Serial.println(F("\tUQ0.15 GetScalar"));
-	Serial.print(F("\t(Constexpr)\t"));
+	Serial.print(F("\t\t(Constexpr)\t"));
 	uint16_t numeratorU16 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -79,7 +79,7 @@ void BenchmarkUFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_u16_path_t, BenchmarkScalarGetPath::ConstexprTag>();
 	Serial.println();
 
-	Serial.print(F("\t(Runtime)\t"));
+	Serial.print(F("\t\t(Runtime)\t"));
 	numeratorU16 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -96,7 +96,7 @@ void BenchmarkUFraction()
 	Serial.println();
 
 	Serial.println(F("\tUQ0.31 GetScalar"));
-	Serial.print(F("\t(Constexpr)\t"));
+	Serial.print(F("\t\t(Constexpr)\t"));
 	uint32_t numeratorU32 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -112,7 +112,7 @@ void BenchmarkUFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_u32_path_t, BenchmarkScalarGetPath::ConstexprTag>();
 	Serial.println();
 
-	Serial.print(F("\t(Runtime)\t"));
+	Serial.print(F("\t\t(Runtime)\t"));
 	numeratorU32 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -128,8 +128,7 @@ void BenchmarkUFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_u32_path_t, BenchmarkScalarGetPath::RuntimeTag>();
 	Serial.println();
 
-	Serial.print(F("\tUQ0.7 Apply\t"));
-	//Serial.print(F("\t(Apply)\t\t"));
+	Serial.print(F("\tUQ0.7 Apply\t\t"));
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
@@ -140,8 +139,7 @@ void BenchmarkUFraction()
 	Serial.print(F(" ns"));
 	Serial.println();
 
-	Serial.print(F("\tUQ0.15 Apply\t"));
-	//Serial.print(F("\t(Apply)\t"));
+	Serial.print(F("\tUQ0.15 Apply\t\t"));
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
@@ -152,8 +150,7 @@ void BenchmarkUFraction()
 	Serial.print(F(" ns"));
 	Serial.println();
 
-	Serial.print(F("\tUQ0.31 Apply\t"));
-	//Serial.print(F("\t(Apply)\t"));
+	Serial.print(F("\tUQ0.31 Apply\t\t"));
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
@@ -195,7 +192,7 @@ void BenchmarkFraction()
 	uint32_t DurationTotal = 0;
 
 	Serial.println(F("\tQ0.6 GetScalar"));
-	Serial.print(F("\t(Constexpr)\t"));
+	Serial.print(F("\t\t(Constexpr)\t"));
 	int8_t numeratorS8 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -211,7 +208,7 @@ void BenchmarkFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_s8_path_t, BenchmarkScalarGetPath::ConstexprTag>();
 	Serial.println();
 
-	Serial.print(F("\t(Runtime)\t"));
+	Serial.print(F("\t\t(Runtime)\t"));
 	numeratorS8 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -228,7 +225,7 @@ void BenchmarkFraction()
 	Serial.println();
 
 	Serial.println(F("\tQ0.14 GetScalar"));
-	Serial.print(F("\t(Constexpr)\t"));
+	Serial.print(F("\t\t(Constexpr)\t"));
 	int16_t numeratorS16 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -244,7 +241,7 @@ void BenchmarkFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_s16_path_t, BenchmarkScalarGetPath::ConstexprTag>();
 	Serial.println();
 
-	Serial.print(F("\t(Runtime)\t"));
+	Serial.print(F("\t\t(Runtime)\t"));
 	numeratorS16 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -261,7 +258,7 @@ void BenchmarkFraction()
 	Serial.println();
 
 	Serial.println(F("\tQ0.30 GetScalar"));
-	Serial.print(F("\t(Constexpr)\t"));
+	Serial.print(F("\t\t(Constexpr)\t"));
 	int32_t numeratorS32 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -277,7 +274,7 @@ void BenchmarkFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_s32_path_t, BenchmarkScalarGetPath::ConstexprTag>();
 	Serial.println();
 
-	Serial.print(F("\t(Runtime)\t"));
+	Serial.print(F("\t\t(Runtime)\t"));
 	numeratorS32 = 0;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
@@ -293,7 +290,7 @@ void BenchmarkFraction()
 	BenchmarkScalarGetPath::PrintSelectedMarker<selected_s32_path_t, BenchmarkScalarGetPath::RuntimeTag>();
 	Serial.println();
 
-	Serial.print(F("\tQ0.6 Apply\t"));
+	Serial.print(F("\tQ0.6 Apply\t\t"));
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
@@ -303,7 +300,7 @@ void BenchmarkFraction()
 	PrintAverageNanoseconds(DurationTotal, TestSize);
 	Serial.println(F(" ns"));
 
-	Serial.print(F("\tQ0.14 Apply\t"));
+	Serial.print(F("\tQ0.14 Apply\t\t"));
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
@@ -313,7 +310,7 @@ void BenchmarkFraction()
 	PrintAverageNanoseconds(DurationTotal, TestSize);
 	Serial.println(F(" ns"));
 
-	Serial.print(F("\tQ0.30 Apply\t"));
+	Serial.print(F("\tQ0.30 Apply\t\t"));
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{

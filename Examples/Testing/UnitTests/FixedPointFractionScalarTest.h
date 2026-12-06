@@ -11,6 +11,87 @@ namespace IntegerSignal
 		{
 			namespace Test
 			{
+				static inline bool TestGetScalarRuntimeSignedExhaustive()
+				{
+					Serial.println(F("Starting signed runtime GetScalar tests..."));
+					bool pass = true;
+					for (int16_t n = INT8_MIN; n <= INT8_MAX; ++n)
+					{
+						for (int16_t d = INT8_MIN; d <= INT8_MAX; ++d)
+						{
+							const int8_t numerator = static_cast<int8_t>(n);
+							const int8_t denominator = static_cast<int8_t>(d);
+							const uint8_t absN = static_cast<uint8_t>(n < 0 ? -n : n);
+							const uint8_t absD = static_cast<uint8_t>(d < 0 ? -d : d);
+							if (d == 0 || absN > absD)
+								continue;
+							uint32_t magnitude = uint32_t(1) << 30;
+							if (absN < absD)
+							{
+								// Split the reference division so 8-bit inputs need no 64-bit arithmetic.
+								const uint32_t scaled = uint32_t(absN) << 16;
+								magnitude = ((scaled / absD) << 14) + (((scaled % absD) << 14) / absD);
+							}
+							const bool negative = (n < 0) != (d < 0);
+							const int32_t sign = negative ? -1 : 1;
+							const int8_t ref8 = static_cast<int8_t>(sign * int32_t(magnitude >> 24));
+							const int16_t ref16 = static_cast<int16_t>(sign * int32_t(magnitude >> 16));
+							const int32_t ref32 = sign * int32_t(magnitude);
+							if (Scalar::Runtime::GetScalarS8(numerator, denominator) != ref8
+								|| Scalar::Runtime::GetScalarS16(numerator, denominator) != ref16
+								|| Scalar::Runtime::GetScalarS32(numerator, denominator) != ref32
+								|| Scalar::GetScalarS8(numerator, denominator) != ref8
+								|| Scalar::GetScalarS16(numerator, denominator) != ref16
+								|| Scalar::GetScalarS32(numerator, denominator) != ref32)
+							{
+								Serial.print(F("Signed GetScalar mismatch: n="));
+								Serial.print(n);
+								Serial.print(F(" d="));
+								Serial.println(d);
+								pass = false;
+							}
+						}
+					}
+					return pass;
+				}
+
+				static inline bool TestGetScalarRuntimeWideEdges()
+				{
+					Serial.println(F("Starting wide runtime GetScalar tests..."));
+					const uint32_t values[] = { 0u, 1u, 3u, 7u, 65535u, 65536u, 0x40000001u, 0x7fffffffu, 0x80000000u, UINT32_MAX - 1, UINT32_MAX };
+					bool pass = true;
+					for (size_t n = 0; n < sizeof(values) / sizeof(values[0]); ++n)
+					{
+						for (size_t d = 0; d < sizeof(values) / sizeof(values[0]); ++d)
+						{
+							const uint32_t numerator = values[n];
+							const uint32_t denominator = values[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
+							const uint32_t expected = static_cast<uint32_t>((uint64_t(numerator) * UFraction32::FRACTION_1X) / denominator);
+							if (Scalar::Runtime::GetScalarU32(numerator, denominator) != expected
+								|| Scalar::GetScalarU32(numerator, denominator) != expected)
+							{
+								Serial.print(F("Wide unsigned GetScalar mismatch: n="));
+								Serial.print(numerator);
+								Serial.print(F(" d="));
+								Serial.println(denominator);
+								pass = false;
+							}
+						}
+					}
+					#if !defined(INTEGER_SIGNAL_DISABLE_ACCELERATION)
+					if (Scalar::Runtime::GetScalarU32(UINT64_MAX - 1, UINT64_MAX) != 0x7fffffffu
+						|| Scalar::Runtime::GetScalarS32(INT64_MAX, INT64_MIN) != -1073741823
+						|| Scalar::Runtime::GetScalarS32(INT64_MIN, INT64_MIN) != 1073741824)
+					{
+						Serial.println(F("64-bit runtime GetScalar mismatch"));
+						pass = false;
+					}
+					#endif
+					return pass;
+				}
+
 				static inline bool TestGetScalarU8ExhaustiveValidation()
 				{
 					Serial.println(F("Starting exhaustive GetScalarU8 tests..."));
@@ -23,9 +104,10 @@ namespace IntegerSignal
 							const uint8_t numerator = (uint8_t)n;
 							const uint8_t denominator = (uint8_t)d;
 
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 							const UFraction8::scalar_t result = GetScalarU8(numerator, denominator);
-							const UFraction8::scalar_t refResult = numerator >= denominator ? UFraction8::FRACTION_1X
-								: (UFraction8::scalar_t)(((uint16_t)numerator * UFraction8::FRACTION_1X) / denominator);
+							const UFraction8::scalar_t refResult = (UFraction8::scalar_t)(((uint16_t)numerator * UFraction8::FRACTION_1X) / denominator);
 
 							if (result != refResult)
 							{
@@ -77,11 +159,10 @@ namespace IntegerSignal
 							const int8_t numerator = numerators[n];
 							const int8_t denominator = denominators[d];
 
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 							const UFraction8::scalar_t result = GetScalarU8(numerator, denominator);
-							const UFraction8::scalar_t refResult = numerator < 0 ? 0
-								: denominator <= 0 ? UFraction8::FRACTION_1X
-								: numerator >= denominator ? UFraction8::FRACTION_1X
-								: (UFraction8::scalar_t)(((uint16_t)numerator * UFraction8::FRACTION_1X) / (uint8_t)denominator);
+							const UFraction8::scalar_t refResult = (UFraction8::scalar_t)(((uint16_t)numerator * UFraction8::FRACTION_1X) / (uint8_t)denominator);
 
 							if (result != refResult)
 							{
@@ -107,6 +188,8 @@ namespace IntegerSignal
 						{
 							const int32_t numerator = wideUnsignedNumerators[n];
 							const int32_t denominator = wideUnsignedDenominators[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 
 							const UFraction8::scalar_t aliasConstexpr8 = Scalar::Constexpr::GetScalarU8(numerator, denominator);
 							const UFraction8::scalar_t aliasRuntime8 = Scalar::Runtime::GetScalarU8(numerator, denominator);
@@ -193,8 +276,8 @@ namespace IntegerSignal
 					Serial.println(F("Starting fast unsigned GetScalar regression tests..."));
 					bool pass = true;
 
-					const uint16_t numerators16[] = { 0u, 1u, 3u, 7u, 15u, 31u, 63u, 127u, 255u, 256u, 1023u, 4095u, 16383u, 32767u };
-					const uint16_t denominators16[] = { 1u, 2u, 3u, 5u, 7u, 11u, 127u, 255u, 256u, 1023u, 4095u, 16384u, 32768u, 65535u };
+					const uint16_t numerators16[] = { 0u, 1u, 3u, 7u, 15u, 31u, 63u, 127u, 255u, 256u, 1023u, 4095u, 16383u, 32767u, 32768u, 32769u, 65534u, 65535u };
+					const uint16_t denominators16[] = { 1u, 2u, 3u, 5u, 7u, 11u, 127u, 255u, 256u, 1023u, 4095u, 16384u, 32768u, 32769u, 65534u, 65535u };
 
 					for (size_t n = 0; n < sizeof(numerators16) / sizeof(numerators16[0]); ++n)
 					{
@@ -202,6 +285,8 @@ namespace IntegerSignal
 						{
 							const uint16_t numerator = numerators16[n];
 							const uint16_t denominator = denominators16[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 							const UFraction16::scalar_t result = QFormatUnsigned::Scalar::Runtime::GetScalarU16(numerator, denominator);
 							const UFraction16::scalar_t ref = QFormatUnsigned::Scalar::Constexpr::GetScalarU16(numerator, denominator);
 
@@ -229,6 +314,8 @@ namespace IntegerSignal
 						{
 							const uint32_t numerator = numerators32[n];
 							const uint32_t denominator = denominators32[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 							const UFraction32::scalar_t result = QFormatUnsigned::Scalar::Runtime::GetScalarU32(numerator, denominator);
 							const UFraction32::scalar_t ref = QFormatUnsigned::Scalar::Constexpr::GetScalarU32(numerator, denominator);
 
@@ -256,6 +343,8 @@ namespace IntegerSignal
 						{
 							const int32_t numerator = signedNumerators[n];
 							const int32_t denominator = signedDenominators[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 
 							const UFraction16::scalar_t result16 = QFormatUnsigned::Scalar::Runtime::GetScalarU16(numerator, denominator);
 							const UFraction16::scalar_t ref16 = QFormatUnsigned::Scalar::Constexpr::GetScalarU16(numerator, denominator);
@@ -389,15 +478,13 @@ namespace IntegerSignal
 						{
 							const uint8_t numerator = unsignedNumerators[n];
 							const uint8_t denominator = unsignedDenominators[d];
+							if (!ValidUnsignedRatio(numerator, denominator))
+								continue;
 
 							const UFraction16::scalar_t resultU16 = GetScalarU16(numerator, denominator);
-							const UFraction16::scalar_t refU16 = (denominator == 0) ? UFraction16::FRACTION_1X
-								: (numerator > denominator) ? UFraction16::FRACTION_1X
-								: (UFraction16::scalar_t)(((uint32_t)numerator * UFraction16::FRACTION_1X) / denominator);
+							const UFraction16::scalar_t refU16 = (UFraction16::scalar_t)(((uint32_t)numerator * UFraction16::FRACTION_1X) / denominator);
 							const UFraction32::scalar_t resultU32 = GetScalarU32(numerator, denominator);
-							const UFraction32::scalar_t refU32 = (denominator == 0) ? UFraction32::FRACTION_1X
-								: (numerator > denominator) ? UFraction32::FRACTION_1X
-								: (UFraction32::scalar_t)(((uint64_t)numerator * UFraction32::FRACTION_1X) / denominator);
+							const UFraction32::scalar_t refU32 = (UFraction32::scalar_t)(((uint64_t)numerator * UFraction32::FRACTION_1X) / denominator);
 
 							if (resultU16 != refU16 || resultU32 != refU32)
 							{
@@ -434,15 +521,13 @@ namespace IntegerSignal
 						{
 							const int8_t numerator = signedNumerators[n];
 							const int8_t denominator = signedDenominators[d];
+							if (!ValidSignedRatio(numerator, denominator))
+								continue;
 
 							const Fraction16::scalar_t resultS16 = GetScalarS16(numerator, denominator);
-							const Fraction16::scalar_t refS16 = (denominator == 0)
-								? (numerator >= 0 ? Fraction16::FRACTION_1X : Fraction16::FRACTION_1X_NEGATIVE)
-								: (Fraction16::scalar_t)LimitValue<int32_t, int32_t(Fraction16::FRACTION_1X_NEGATIVE), int32_t(Fraction16::FRACTION_1X)>((((int32_t)numerator) * Fraction16::FRACTION_1X) / denominator);
+							const Fraction16::scalar_t refS16 = (Fraction16::scalar_t)((int32_t(numerator) * Fraction16::FRACTION_1X) / denominator);
 							const Fraction32::scalar_t resultS32 = GetScalarS32(numerator, denominator);
-							const Fraction32::scalar_t refS32 = (denominator == 0)
-								? (numerator >= 0 ? Fraction32::FRACTION_1X : Fraction32::FRACTION_1X_NEGATIVE)
-								: (Fraction32::scalar_t)LimitValue<int64_t, int64_t(Fraction32::FRACTION_1X_NEGATIVE), int64_t(Fraction32::FRACTION_1X)>((((int64_t)numerator) * Fraction32::FRACTION_1X) / denominator);
+							const Fraction32::scalar_t refS32 = (Fraction32::scalar_t)((int64_t(numerator) * Fraction32::FRACTION_1X) / denominator);
 
 							if (resultS16 != refS16 || resultS32 != refS32)
 							{

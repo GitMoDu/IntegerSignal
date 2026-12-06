@@ -5,6 +5,7 @@
 #include "Base/Operation.h"
 #include "Base/TypeTraits.h"
 #include "Base/BitSize.h"
+#include "ScalarRatio.h"
 
 namespace IntegerSignal
 {
@@ -68,9 +69,9 @@ namespace IntegerSignal
 			}
 
 			/// <summary>
-			/// Calculates a Q-format scalar from a ratio.
-			/// Uses multiplication by SCALAR_UNIT to match the representable signed range [-SCALAR_UNIT; +SCALAR_UNIT].
-			/// Promotes to a wide intermediate to avoid overflow for 32-bit formats.
+			/// Calculates a Q-format scalar from a ratio, without validation or clamping.
+			/// Requires a nonzero denominator and a ratio in [-1; +1].
+			/// The scaled numerator must fit the signed intermediate type.
 			/// </summary>
 			template<typename ArgT>
 			static constexpr scalar_t GetScalar(const ArgT numerator, const ArgT denominator)
@@ -78,8 +79,7 @@ namespace IntegerSignal
 				using wider_value_t = typename larger_type<ArgT, scalar_t>::type;
 				using intermediate_t = typename next_int_type<wider_value_t>::type;
 
-				return (denominator == 0) ? (numerator >= 0 ? SCALAR_UNIT : SCALAR_UNIT_NEGATIVE)
-					: LimitValue<intermediate_t, intermediate_t(SCALAR_UNIT_NEGATIVE), intermediate_t(SCALAR_UNIT)>((static_cast<intermediate_t>(numerator) << BIT_SHIFTS) / denominator);
+				return static_cast<scalar_t>((static_cast<intermediate_t>(numerator) * SCALAR_UNIT) / static_cast<intermediate_t>(denominator));
 			}
 
 			/// <summary>
@@ -134,55 +134,58 @@ namespace IntegerSignal
 #if defined(INTEGER_SIGNAL_DISABLE_ACCELERATION)
 						return Constexpr::GetScalarS8(numerator, denominator);
 #else
-						if (numerator >= denominator)
-							return TemplateFormat<int8_t>::SCALAR_UNIT;
+						const uint8_t sign = static_cast<uint8_t>(numerator) ^ static_cast<uint8_t>(denominator);
+						const bool negative = (sign & 0x80) != 0;
+						// Magnitudes are at most 128, so doubling a proper remainder fits in a byte.
+						uint8_t remainder = numerator < 0 ? static_cast<uint8_t>(-int16_t(numerator)) : static_cast<uint8_t>(numerator);
+						const uint8_t magnitudeDenominator = denominator < 0 ? static_cast<uint8_t>(-int16_t(denominator)) : static_cast<uint8_t>(denominator);
+						if (remainder == magnitudeDenominator)
+							return negative ? TemplateFormat<int8_t>::SCALAR_UNIT_NEGATIVE : TemplateFormat<int8_t>::SCALAR_UNIT;
 
 						uint8_t scalar = 0;
-						uint16_t remainder = static_cast<uint8_t>(numerator);
-						const uint16_t denominator16 = static_cast<uint8_t>(denominator);
 
 						remainder <<= 1;
-						if (remainder >= denominator16)
+						if (remainder >= magnitudeDenominator)
 						{
-							remainder -= denominator16;
+							remainder -= magnitudeDenominator;
 							scalar |= 0x20;
 						}
 
 						remainder <<= 1;
-						if (remainder >= denominator16)
+						if (remainder >= magnitudeDenominator)
 						{
-							remainder -= denominator16;
+							remainder -= magnitudeDenominator;
 							scalar |= 0x10;
 						}
 
 						remainder <<= 1;
-						if (remainder >= denominator16)
+						if (remainder >= magnitudeDenominator)
 						{
-							remainder -= denominator16;
+							remainder -= magnitudeDenominator;
 							scalar |= 0x08;
 						}
 
 						remainder <<= 1;
-						if (remainder >= denominator16)
+						if (remainder >= magnitudeDenominator)
 						{
-							remainder -= denominator16;
+							remainder -= magnitudeDenominator;
 							scalar |= 0x04;
 						}
 
 						remainder <<= 1;
-						if (remainder >= denominator16)
+						if (remainder >= magnitudeDenominator)
 						{
-							remainder -= denominator16;
+							remainder -= magnitudeDenominator;
 							scalar |= 0x02;
 						}
 
 						remainder <<= 1;
-						if (remainder >= denominator16)
+						if (remainder >= magnitudeDenominator)
 						{
 							scalar |= 0x01;
 						}
 
-						return static_cast<int8_t>(scalar);
+						return negative ? -static_cast<int8_t>(scalar) : static_cast<int8_t>(scalar);
 #endif
 					}
 
@@ -192,12 +195,9 @@ namespace IntegerSignal
 #if defined(INTEGER_SIGNAL_DISABLE_ACCELERATION)
 						return Constexpr::GetScalarS8(numerator, denominator);
 #else
-						return denominator == 0 ? (numerator >= 0 ? TemplateFormat<int8_t>::SCALAR_UNIT : TemplateFormat<int8_t>::SCALAR_UNIT_NEGATIVE)
-							: numerator <= -denominator ? TemplateFormat<int8_t>::SCALAR_UNIT_NEGATIVE
-							: numerator >= denominator ? TemplateFormat<int8_t>::SCALAR_UNIT
-							: !FitsIn<int8_t>(denominator) ? TemplateFormat<int8_t>::GetScalar(numerator, denominator)
-							: !FitsIn<int8_t>(numerator) ? TemplateFormat<int8_t>::GetScalar(numerator, denominator)
-							: GetScalarS8(static_cast<int8_t>(numerator), static_cast<int8_t>(denominator));
+						return sizeof(T) == sizeof(int8_t) && TypeTraits::TypeSign::is_signed<T>::value
+							? GetScalarS8(static_cast<int8_t>(numerator), static_cast<int8_t>(denominator))
+							: FixedPoint::Detail::ScalarRatio::Signed(numerator, denominator, TemplateFormat<int8_t>::SCALAR_UNIT);
 #endif
 					}
 
@@ -206,20 +206,26 @@ namespace IntegerSignal
 #if defined(INTEGER_SIGNAL_DISABLE_ACCELERATION)
 						return Constexpr::GetScalarS16(numerator, denominator);
 #else
+						const uint16_t sign = static_cast<uint16_t>(numerator) ^ static_cast<uint16_t>(denominator);
+						const bool negative = (sign & 0x8000) != 0;
+						// Magnitudes are at most 32768, so doubling a proper remainder fits in 16 bits.
+						uint16_t remainder = numerator < 0 ? static_cast<uint16_t>(-int32_t(numerator)) : static_cast<uint16_t>(numerator);
+						const uint16_t magnitudeDenominator = denominator < 0 ? static_cast<uint16_t>(-int32_t(denominator)) : static_cast<uint16_t>(denominator);
+						if (remainder == magnitudeDenominator)
+							return negative ? TemplateFormat<int16_t>::SCALAR_UNIT_NEGATIVE : TemplateFormat<int16_t>::SCALAR_UNIT;
 						int16_t scalar = 0;
-						int32_t remainder = numerator;
 
 						for (int16_t bit = TemplateFormat<int16_t>::SCALAR_UNIT >> 1; bit != 0; bit >>= 1)
 						{
 							remainder <<= 1;
-							if (remainder >= denominator)
+							if (remainder >= magnitudeDenominator)
 							{
-								remainder -= denominator;
+								remainder -= magnitudeDenominator;
 								scalar |= bit;
 							}
 						}
 
-						return scalar;
+						return negative ? -scalar : scalar;
 #endif
 					}
 
@@ -229,12 +235,9 @@ namespace IntegerSignal
 #if defined(INTEGER_SIGNAL_DISABLE_ACCELERATION)
 						return Constexpr::GetScalarS16(numerator, denominator);
 #else
-						return denominator == 0 ? (numerator >= 0 ? TemplateFormat<int16_t>::SCALAR_UNIT : TemplateFormat<int16_t>::SCALAR_UNIT_NEGATIVE)
-							: numerator <= -denominator ? TemplateFormat<int16_t>::SCALAR_UNIT_NEGATIVE
-							: numerator >= denominator ? TemplateFormat<int16_t>::SCALAR_UNIT
-							: !FitsIn<int16_t>(denominator) ? TemplateFormat<int16_t>::GetScalar(numerator, denominator)
-							: !FitsIn<int16_t>(numerator) ? TemplateFormat<int16_t>::GetScalar(numerator, denominator)
-							: GetScalarS16(static_cast<int16_t>(numerator), static_cast<int16_t>(denominator));
+						return sizeof(T) < sizeof(int16_t) || (sizeof(T) == sizeof(int16_t) && TypeTraits::TypeSign::is_signed<T>::value)
+							? GetScalarS16(static_cast<int16_t>(numerator), static_cast<int16_t>(denominator))
+							: FixedPoint::Detail::ScalarRatio::Signed(numerator, denominator, TemplateFormat<int16_t>::SCALAR_UNIT);
 #endif
 					}
 
@@ -244,27 +247,7 @@ namespace IntegerSignal
 #if defined(INTEGER_SIGNAL_DISABLE_ACCELERATION)
 						return Constexpr::GetScalarS32(numerator, denominator);
 #else
-						static constexpr uint8_t ScalarBits = IntegerSignal::GetBitShifts(TemplateFormat<int32_t>::SCALAR_UNIT);
-						static constexpr uint8_t ScalarLoBits = sizeof(uint16_t) * 8;
-						static constexpr uint8_t ScalarHiBits = ScalarBits - ScalarLoBits;
-
-						if ((denominator <= 0 || denominator > INT16_MAX)
-							|| (numerator <= -denominator || numerator >= denominator))
-						{
-							return Constexpr::GetScalarS32(numerator, denominator);
-						}
-						else
-						{
-							const bool isNegative = numerator < 0;
-							const uint32_t absNumerator = isNegative ? static_cast<uint32_t>(-numerator) : static_cast<uint32_t>(numerator);
-							const uint32_t absDenominator = static_cast<uint32_t>(denominator);
-							const uint32_t scalarHi = (absNumerator << ScalarHiBits) / absDenominator;
-							const uint32_t remainder = (absNumerator << ScalarHiBits) - (scalarHi * absDenominator);
-							const uint32_t scalarLo = (remainder << ScalarLoBits) / absDenominator;
-							const int32_t scalar = static_cast<int32_t>((scalarHi << ScalarLoBits) | scalarLo);
-
-							return isNegative ? -scalar : scalar;
-						}
+						return FixedPoint::Detail::ScalarRatio::Signed(numerator, denominator, TemplateFormat<int32_t>::SCALAR_UNIT);
 #endif
 					}
 				}
@@ -272,8 +255,8 @@ namespace IntegerSignal
 				/// <summary>
 				/// Policy-based selection of the appropriate GetScalar implementation for signed types.
 				/// Chooses between runtime-optimized and constexpr implementations based on platform and configuration.
-				/// AVR covers 8-bit MCUs basically, we use the fast runtime version for 8-bit and 16-bit scalars.
-				/// For ARM, RISC-V and Extensa, 32-bit MCUs use only the 32 runtime-optimized scalar.
+				/// AVR uses the runtime implementation for all scalar widths.
+				/// Other 32-bit platforms use runtime unless ARM hardware division is available.
 				/// </summary>
 				namespace Policy
 				{
@@ -281,11 +264,7 @@ namespace IntegerSignal
 					inline int8_t GetScalarS8(const T numerator, const T denominator)
 					{
 #if defined(__AVR__)
-						return (denominator > 0 && numerator >= 0
-							&& TypeTraits::TypeLimits::FitsIn<int8_t>(denominator)
-							&& TypeTraits::TypeLimits::FitsIn<int8_t>(numerator))
-							? Runtime::GetScalarS8(numerator, denominator)
-							: Constexpr::GetScalarS8(numerator, denominator);
+						return Runtime::GetScalarS8(numerator, denominator);
 #else
 						return Constexpr::GetScalarS8(numerator, denominator);
 #endif
@@ -295,11 +274,7 @@ namespace IntegerSignal
 					inline int16_t GetScalarS16(const T numerator, const T denominator)
 					{
 #if defined(__AVR__)
-						return (denominator > 0 && numerator >= 0
-							&& TypeTraits::TypeLimits::FitsIn<int16_t>(denominator)
-							&& TypeTraits::TypeLimits::FitsIn<int16_t>(numerator))
-							? Runtime::GetScalarS16(numerator, denominator)
-							: Constexpr::GetScalarS16(numerator, denominator);
+						return Runtime::GetScalarS16(numerator, denominator);
 #else
 						return Constexpr::GetScalarS16(numerator, denominator);
 #endif
@@ -308,7 +283,7 @@ namespace IntegerSignal
 					template<typename T>
 					inline int32_t GetScalarS32(const T numerator, const T denominator)
 					{
-#if (INTPTR_MAX == INT32_MAX)
+#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV))
 						return Runtime::GetScalarS32(numerator, denominator);
 #else
 						return Constexpr::GetScalarS32(numerator, denominator);

@@ -12,6 +12,10 @@ namespace IntegerSignal
 		{
 			using namespace FixedPoint::ScalarFraction;
 
+			static constexpr RgbFraction16::color_t ConstexprColor8 = RgbFraction16::Color8(255, 128, 0);
+			static_assert(ConstexprColor8.red == 32768 && ConstexprColor8.green == 16448 && ConstexprColor8.blue == 0,
+				"Color8 must preserve constant construction on AVR GCC 7.");
+
 			static inline bool ExpectEqualU32(const uint32_t actual, const uint32_t expected, const __FlashStringHelper* testName)
 			{
 				if (actual == expected)

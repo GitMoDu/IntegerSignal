@@ -11,12 +11,41 @@ namespace IntegerSignal
 		{
 			namespace Test
 			{
+				template<typename T>
+				static inline bool ValidUnsignedRatio(const T numerator, const T denominator)
+				{
+					return numerator >= 0 && denominator > 0 && numerator <= denominator;
+				}
+
+				template<typename T>
+				static inline bool ValidSignedRatio(const T numerator, const T denominator)
+				{
+					using unsigned_t = typename TypeTraits::TypeSign::make_unsigned<T>::type;
+					const unsigned_t n = numerator < 0 ? unsigned_t(unsigned_t(0) - unsigned_t(numerator)) : unsigned_t(numerator);
+					const unsigned_t d = denominator < 0 ? unsigned_t(unsigned_t(0) - unsigned_t(denominator)) : unsigned_t(denominator);
+					return denominator != 0 && n <= d;
+				}
+
 				static constexpr ufraction8_t ConstexprScalarU8 = Scalar::Constexpr::GetScalarU8<uint8_t>(1u, 2u);
 				static constexpr ufraction16_t ConstexprScalarU16 = Scalar::Constexpr::GetScalarU16<uint16_t>(1u, 2u);
 				static constexpr ufraction32_t ConstexprScalarU32 = Scalar::Constexpr::GetScalarU32<uint32_t>(1u, 2u);
 				static constexpr fraction8_t ConstexprScalarS8 = Scalar::Constexpr::GetScalarS8<int8_t>(1, 2);
 				static constexpr fraction16_t ConstexprScalarS16 = Scalar::Constexpr::GetScalarS16<int16_t>(1, 2);
 				static constexpr fraction32_t ConstexprScalarS32 = Scalar::Constexpr::GetScalarS32<int32_t>(1, 2);
+
+				static_assert(UFraction8::GetScalarConstexpr(uint8_t(1), uint8_t(2)) == 64, "Class UQ0.7 constexpr conversion.");
+				static_assert(UFraction16::GetScalarConstexpr(uint16_t(1), uint16_t(2)) == 16384, "Class UQ0.15 constexpr conversion.");
+				static_assert(UFraction32::GetScalarConstexpr(uint32_t(1), uint32_t(2)) == 1073741824u, "Class UQ0.31 constexpr conversion.");
+				static_assert(Fraction8::GetScalarConstexpr(int8_t(-1), int8_t(2)) == -32, "Class Q0.6 constexpr conversion.");
+				static_assert(Fraction16::GetScalarConstexpr(int16_t(-1), int16_t(2)) == -8192, "Class Q0.14 constexpr conversion.");
+				static_assert(Fraction32::GetScalarConstexpr(int32_t(-1), int32_t(2)) == -536870912, "Class Q0.30 constexpr conversion.");
+
+				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || UFraction8::GetScalar(uint8_t(1), uint8_t(2)) == 64, "Class UQ0.7 automatic constant evaluation.");
+				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || UFraction16::GetScalar(uint16_t(1), uint16_t(2)) == 16384, "Class UQ0.15 automatic constant evaluation.");
+				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || UFraction32::GetScalar(uint32_t(1), uint32_t(2)) == 1073741824u, "Class UQ0.31 automatic constant evaluation.");
+				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || Fraction8::GetScalar(int8_t(-1), int8_t(2)) == -32, "Class Q0.6 automatic constant evaluation.");
+				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || Fraction16::GetScalar(int16_t(-1), int16_t(2)) == -8192, "Class Q0.14 automatic constant evaluation.");
+				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || Fraction32::GetScalar(int32_t(-1), int32_t(2)) == -536870912, "Class Q0.30 automatic constant evaluation.");
 
 				static constexpr uint8_t ConstexprFractionU8 = ScalarFraction::Fraction(UFRACTION8_1X, uint8_t(7));
 				static constexpr uint16_t ConstexprFractionU16 = ScalarFraction::Fraction(UFRACTION16_1X, uint16_t(9));

@@ -22,6 +22,8 @@ namespace IntegerSignal
 
 					pass &= TestGetScalarU8ExhaustiveValidation();
 					pass &= TestGetScalarU8SignedInputs();
+					pass &= TestGetScalarRuntimeSignedExhaustive();
+					pass &= TestGetScalarRuntimeWideEdges();
 					pass &= TestGetScalarFastUnsignedRegression();
 					pass &= TestSplitScalarApiConsistency();
 					pass &= TestGetFraction8Exhaustive();

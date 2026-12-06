@@ -179,14 +179,14 @@ namespace IntegerSignal
 					return true;
 				}
 				return false;
+#elif defined(_MSC_VER) && (_MSC_VER >= 1925)
+				return __builtin_is_constant_evaluated();
 #elif defined(__has_builtin)
 #if __has_builtin(__builtin_is_constant_evaluated)
 				return __builtin_is_constant_evaluated();
 #else
 				return false;
 #endif
-#elif defined(_MSC_VER) && defined(__builtin_is_constant_evaluated)
-				return __builtin_is_constant_evaluated();
 #elif defined(__GNUC__) && (__GNUC__ >= 9)
 				return __builtin_is_constant_evaluated();
 #else
