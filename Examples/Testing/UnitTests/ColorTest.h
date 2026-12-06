@@ -300,6 +300,19 @@ namespace IntegerSignal
 				return pass;
 			}
 
+			static inline bool TestOklchCordicAngles()
+			{
+				bool pass = true;
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(0, 0), 0, F("Oklch CORDIC zero"));
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(32768, 32768), 8192, F("Oklch CORDIC quadrant 1"));
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(-32768, 32768), 24576, F("Oklch CORDIC quadrant 2"));
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(-32768, -32768), 40960, F("Oklch CORDIC quadrant 3"));
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(32768, -32768), 57344, F("Oklch CORDIC quadrant 4"));
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(0, 1), 18182, F("Oklch CORDIC small positive"));
+				pass &= ExpectEqualU16(Oklch::Implementation::CordicAngle(0, -1), 47354, F("Oklch CORDIC small negative"));
+				return pass;
+			}
+
 			static inline bool TestOklchLinearRgbRoundTrip()
 			{
 				const ufraction16_t unit = UFraction16::FRACTION_1X;
@@ -590,6 +603,7 @@ namespace IntegerSignal
 				pass &= TestRgbFraction16KeyColors();
 				Serial.println(F("Starting Oklch tests..."));
 				bool oklchPass = true;
+				oklchPass &= TestOklchCordicAngles();
 				oklchPass &= TestOklchLinearRgbRoundTrip();
 				oklchPass &= TestOklchIntegerRgbRoundTrip();
 				oklchPass &= TestOklchNativeMatchesFractional();

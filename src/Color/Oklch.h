@@ -5,6 +5,7 @@
 #include "../Base/SquareRoot.h"
 #include "../FixedPoint/ScalarFraction.h"
 #include "../Trigonometry/Sine16.h"
+#include "Lut/OklchCordicLut.h"
 
 namespace IntegerSignal
 {
@@ -30,7 +31,6 @@ namespace IntegerSignal
 				static constexpr uint8_t Q15_FRACTION_BITS = 15;
 				static constexpr int32_t Q15_UNIT = UFraction16::FRACTION_1X;
 				static constexpr uint8_t CUBE_ROOT_TARGET_SHIFT = Q15_FRACTION_BITS * 2;
-				static constexpr uint8_t CORDIC_ITERATION_COUNT = 15;
 				static constexpr int32_t CORDIC_HALF_TURN = 32768;
 				static constexpr int32_t CHROMA_FAST_COMPONENT_LIMIT = Q15_UNIT - 1;
 
@@ -86,24 +86,6 @@ namespace IntegerSignal
 					static constexpr int32_t BLUE_S = 55955;
 				}
 
-				namespace CordicAngleSteps
-				{
-					static constexpr int16_t ITERATION_0 = 8192;
-					static constexpr int16_t ITERATION_1 = 4836;
-					static constexpr int16_t ITERATION_2 = 2555;
-					static constexpr int16_t ITERATION_3 = 1297;
-					static constexpr int16_t ITERATION_4 = 651;
-					static constexpr int16_t ITERATION_5 = 326;
-					static constexpr int16_t ITERATION_6 = 163;
-					static constexpr int16_t ITERATION_7 = 81;
-					static constexpr int16_t ITERATION_8 = 41;
-					static constexpr int16_t ITERATION_9 = 20;
-					static constexpr int16_t ITERATION_10 = 10;
-					static constexpr int16_t ITERATION_11 = 5;
-					static constexpr int16_t ITERATION_12 = 3;
-					static constexpr int16_t ITERATION_13 = 1;
-					static constexpr int16_t ITERATION_14 = 1;
-				}
 			}
 
 			static inline int32_t MultiplyQ15(const int32_t value, const int32_t scalar)
@@ -167,29 +149,9 @@ namespace IntegerSignal
 					angle = Constants::CORDIC_HALF_TURN;
 				}
 
-				for (uint8_t iteration = 0; iteration < Constants::CORDIC_ITERATION_COUNT; ++iteration)
+				for (uint8_t iteration = 0; iteration < Lut::Cordic::AngleStepCount; ++iteration)
 				{
-					int16_t angleStep;
-					switch (iteration)
-					{
-					case 0: angleStep = Constants::CordicAngleSteps::ITERATION_0; break;
-					case 1: angleStep = Constants::CordicAngleSteps::ITERATION_1; break;
-					case 2: angleStep = Constants::CordicAngleSteps::ITERATION_2; break;
-					case 3: angleStep = Constants::CordicAngleSteps::ITERATION_3; break;
-					case 4: angleStep = Constants::CordicAngleSteps::ITERATION_4; break;
-					case 5: angleStep = Constants::CordicAngleSteps::ITERATION_5; break;
-					case 6: angleStep = Constants::CordicAngleSteps::ITERATION_6; break;
-					case 7: angleStep = Constants::CordicAngleSteps::ITERATION_7; break;
-					case 8: angleStep = Constants::CordicAngleSteps::ITERATION_8; break;
-					case 9: angleStep = Constants::CordicAngleSteps::ITERATION_9; break;
-					case 10: angleStep = Constants::CordicAngleSteps::ITERATION_10; break;
-					case 11: angleStep = Constants::CordicAngleSteps::ITERATION_11; break;
-					case 12: angleStep = Constants::CordicAngleSteps::ITERATION_12; break;
-					case 13: angleStep = Constants::CordicAngleSteps::ITERATION_13; break;
-					case 14: angleStep = Constants::CordicAngleSteps::ITERATION_14; break;
-					default: angleStep = 0; break;
-					}
-
+					const int16_t angleStep = int16_t(Lut::Cordic::AngleStep(iteration));
 					const int32_t previousX = x;
 					if (y > 0)
 					{

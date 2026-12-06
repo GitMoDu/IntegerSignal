@@ -174,7 +174,9 @@ void PrintPlaform()
 #else
 	Serial.print(F("generic"));
 #endif
-	Serial.println(F(")"));
+	Serial.print(F(") @ "));
+	Serial.print(F_CPU / 1000000UL);
+	Serial.println(F(" MHz"));
 }
 
 
