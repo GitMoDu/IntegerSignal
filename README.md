@@ -1,4 +1,4 @@
-# ![A toolkit for doing Digital Signal Processing on chips that are bad at math](https://github.com/GitMoDu/IntegerSignal/blob/master/Media/banner.jpg)
+# ![A toolkit for doing Digital Signal Processing on chips that are bad at math](Media/banner.jpg)
 
 `A toolkit for doing Digital Signal Processing on chips that are bad at math.`
 
@@ -42,8 +42,39 @@ These C++11-compatible utilities provide alternatives to selected standard-libra
 #### Additional modules
 - Filters: EMA, DEMA, LowPass, and helpers (composable, template-based)
 - Curves: Power, Root (square root), Limit/Clamp, ScaleDown, Signed, Strength
-- Color models: RGB8 (8 bits per channel), RGB10 (10 bits per channel), Fraction 15:15:15 for high-precision intermediate math; HSV and Oklch conversion; integer-precise interpolation
 - Trigonometry: integer implementations of sine, cosine, and tangent for modular fixed-point angles, using configurable lookup-table sizes
+
+### Color models
+
+IntegerSignal provides RGB8 and RGB10 color formats, as well as fractional RGB
+with UQ0.15 components for high-precision intermediate calculations. It includes
+integer-based conversion between RGB and HSV or OKLCH, plus RGB interpolation
+helpers. HSV and OKLCH offer different ways to choose colors by hue; OKLCH also
+provides relative and pastel saturation variants.
+
+#### Choosing a color model
+
+The maps below compare these ways of selecting colors. Hue runs left to right;
+saturation or chroma increases bottom to top. The gray strip shows relative
+luminance at maximum saturation or chroma. HSV and OKLCH use different hue angles.
+
+| HSV | OKLCH |
+| --- | --- |
+| ![HSV hue and saturation](Media/hsv.png) | ![OKLCH hue and chroma; clipped regions are hatched](Media/oklch.png) |
+| Fast hue control; equal value does not imply equal perceived lightness. | Absolute chroma; out-of-gamut channels are clipped. |
+| **OKLCH relative** | **OKLCH pastel** |
+| ![OKLCH relative saturation](Media/oklch-relative.png) | ![OKLCH pastel saturation](Media/oklch-pastel.png) |
+| Vivid, gamut-aware colors; equal saturation does not imply equal chroma. | Hue-independent chroma bound; consistent chroma but limited vividness. |
+
+Maps show HSV at value 0.70 and OKLCH at lightness 0.70. OKLCH chroma
+ranges from 0 to 0.32; saturation ranges from 0 to 1. Linear RGB output
+is encoded as sRGB for display; LED appearance depends on calibration.
+OKLCH lightness approximates perceived lightness, not physical LED luminance.
+
+The relative and pastel variants are OKLCH-based, not HSLuv or HPLuv.
+On slower MCUs, especially 8-bit MCUs such as AVR, HSV is much faster than
+OKLCH, particularly relative saturation. Consider caching colors rather than
+recalculating per pixel.
 
 ## Quick start
 
@@ -56,19 +87,6 @@ Top-level includes (only headers directly in `src/`):
 ```
 
 The trigonometry lookup-table size can be selected as 64 or 256 entries with `INTEGER_TRIGONOMETRY_LUT` before including the trigonometry header. The default is 256 entries.
-
-### Choosing a color model
-
-| Model | When to use it |
-| --- | --- |
-| **HSV** | Fast, intuitive hue control. Equal value does not mean equal perceived lightness across hues. |
-| **OKLCH** | Approximately perceptual lightness and hue with **absolute chroma**. Out-of-gamut RGB components are clipped. |
-| **OKLCH relative** | Saturation spans the available chroma at each hue and lightness, making vivid colors convenient; equal saturation does not imply equal chroma across hues. |
-| **OKLCH pastel** | Uses a conservative hue-independent chroma bound at each lightness. Equal lightness and saturation give the same mathematical chroma across hues, but vividness is limited. |
-
-OKLCH lightness approximates perceived lightness, not physical LED luminance. The saturation variants are OKLCH-based, **not HSLuv or HPLuv**. Output is linear RGB; LED calibration may be needed.
-
-On slow 8-bit MCUs such as AVR, HSV is much faster than OKLCH, especially relative saturation. Consider caching colors rather than recalculating them per pixel.
 
 ### Fractions and scales (minimal usage)
 
