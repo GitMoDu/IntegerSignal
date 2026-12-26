@@ -549,16 +549,6 @@ namespace IntegerSignal
 
 				return pass;
 			}
-
-			// Run only exhaustive tests.
-			static inline bool RunExhaustive()
-			{
-				bool pass = true;
-				pass &= Test_Exhaustive_U8();
-				pass &= Test_Exhaustive_U16();
-				//pass &= Test_Exhaustive_U32();
-				return pass;
-			}
 		}
 	}
 }

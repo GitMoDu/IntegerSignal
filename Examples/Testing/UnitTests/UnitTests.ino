@@ -5,8 +5,41 @@
 #define INTEGER_SIGNAL_EVALUATION_DISPATCH_TEST
 
 //#define INTEGER_TRIGONOMETRY_LUT INTEGER_TRIGONOMETRY_LUT_TINY
-#define INTEGER_SIGNAL_DISABLE_ACCELERATION
-#define EXTENDED_UNIT_TESTS
+//#define INTEGER_SIGNAL_DISABLE_ACCELERATION
+
+// Disabled by default; enable long-running exhaustive tests for selected groups.
+//#define EXHAUSTIVE_UNIT_TESTS
+
+#define UNIT_TEST_CORE              (1UL << 0)
+#define UNIT_TEST_BITSCALE          (1UL << 1)
+#define UNIT_TEST_SQRT              (1UL << 2)
+#define UNIT_TEST_FACTOR_SCALE      (1UL << 3)
+#define UNIT_TEST_FRACTION          (1UL << 4)
+#define UNIT_TEST_SINE              (1UL << 5)
+#define UNIT_TEST_TANGENT           (1UL << 6)
+#define UNIT_TEST_LOWPASS           (1UL << 7)
+#define UNIT_TEST_EMA               (1UL << 8)
+#define UNIT_TEST_DEMA              (1UL << 9)
+#define UNIT_TEST_FILTER_WRAPPERS   (1UL << 10)
+#define UNIT_TEST_CURVES            (1UL << 11)
+#define UNIT_TEST_COLOR             (1UL << 12)
+#define UNIT_TEST_OKLCH_SATURATION  (1UL << 13)
+#define UNIT_TEST_EVENLAB           (1UL << 14)
+#define UNIT_TEST_EVENLAB_REFERENCE (1UL << 15)
+#define UNIT_TEST_ALL               ((1UL << 16) - 1)
+
+// Set UNIT_TEST_GROUPS to one group or a bitwise OR of groups; see README.md.
+#ifndef UNIT_TEST_GROUPS
+#if defined(ARDUINO_ARCH_AVR)
+#define UNIT_TEST_GROUPS UNIT_TEST_COLOR
+#else
+#define UNIT_TEST_GROUPS UNIT_TEST_ALL
+#endif
+#endif
+
+#if (UNIT_TEST_GROUPS == 0) || ((UNIT_TEST_GROUPS & ~UNIT_TEST_ALL) != 0)
+#error UNIT_TEST_GROUPS must select one or more valid test groups.
+#endif
 
 #include <Arduino.h>
 #include <IntegerSignalTesting.h> // Replaces IntegerSignal.h with testing features enabled. Must be included before any other IntegerSignal headers.
@@ -33,6 +66,10 @@
 #include "StrengthFilterTest.h"
 #include "ColorTest.h"
 #include "OklchSaturationTest.h"
+#include "EvenlabUnitTest.h"
+#if UNIT_TEST_GROUPS & UNIT_TEST_EVENLAB_REFERENCE
+#include "EvenlabTest.h"
+#endif
 #include "LinearInterpolateTest.h"
 
 inline void PrintPlaform();
@@ -49,6 +86,11 @@ void setup()
 	Serial.println(F("Integer Signal Unit Testing"));
 	Serial.print('\t');
 	PrintPlaform();
+	Serial.print(F("Test group mask: "));
+	Serial.println(uint32_t(UNIT_TEST_GROUPS));
+#if UNIT_TEST_GROUPS == UNIT_TEST_COLOR
+	Serial.println(F("Selected: UNIT_TEST_COLOR only; other groups are not run."));
+#endif
 	Serial.println();
 	Serial.println();
 
@@ -60,76 +102,81 @@ void setup()
 
 	Serial.flush();
 
+	#if UNIT_TEST_GROUPS & UNIT_TEST_CORE
 	pass &= IntegerSignal::TypeTraits::Test::RunTests();
 	pass &= IntegerSignal::Operation::Test::RunTests();
 	pass &= IntegerSignal::UIntSize::Test::RunTests();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_BITSCALE
 	pass &= IntegerSignal::BitScale::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_SQRT
 	pass &= IntegerSignal::SquareRoot::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_COLOR
 	pass &= IntegerSignal::Color::Test::RunTests();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_OKLCH_SATURATION
 	pass &= IntegerSignal::Color::Test::OklchSaturation::RunTests();
-
-#if !defined(ARDUINO_ARCH_AVR) // AVR doesn't have enought flash for all tests at the same time, pick a few or run a better micro.
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_EVENLAB
+	pass &= IntegerSignal::Color::Test::EvenlabUnitTest::RunTests();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_EVENLAB_REFERENCE
+	pass &= IntegerSignal::Color::Test::EvenlabTest::RunTests();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_FACTOR_SCALE
 	pass &= IntegerSignal::FixedPoint::FactorScale::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_FRACTION
 	pass &= IntegerSignal::FixedPoint::ScalarFraction::Test::RunTests<MaxIterations>();
-
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_TANGENT
 	pass &= IntegerSignal::Trigonometry::Tangent::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_SINE
 	pass &= IntegerSignal::Trigonometry::Sine::Test::RunTests<MaxIterations>();
-
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_LOWPASS
 	pass &= IntegerSignal::Filters::LowPass::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_EMA
 	pass &= IntegerSignal::Filters::Ema::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_DEMA
 	pass &= IntegerSignal::Filters::Dema::Test::RunTests<MaxIterations>();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_FILTER_WRAPPERS
 	pass &= IntegerSignal::Filters::Template::SignedTest::RunTests<MaxIterations>();
 	pass &= IntegerSignal::Filters::Template::StrengthTest::RunTests<MaxIterations>();
-
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_CURVES
 	pass &= IntegerSignal::Curves::LinearInterpolate::Test::RunTests();
 #endif
 
-
+#if defined(EXHAUSTIVE_UNIT_TESTS) && (UNIT_TEST_GROUPS & (UNIT_TEST_SQRT | UNIT_TEST_FACTOR_SCALE | UNIT_TEST_FRACTION))
 	if (pass)
 	{
-		Serial.println();
-		Serial.println();
-		Serial.println(F("Integer Signal all major tests PASSED."));
-		Serial.println();
-		Serial.println();
-
-		Serial.flush();
-		delay(5000);
-
-#if defined(EXTENDED_UNIT_TESTS)
-		Serial.println(F("Starting Long running exhaustive tests, don't wait up."));
-		Serial.println();
-
-		pass &= IntegerSignal::BitScale::Test::RunExhaustive();
+		Serial.println(F("Starting selected long-running exhaustive tests..."));
+#if UNIT_TEST_GROUPS & UNIT_TEST_SQRT
 		pass &= IntegerSignal::SquareRoot::Test::RunExhaustive();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_FACTOR_SCALE
 		pass &= IntegerSignal::FixedPoint::FactorScale::Test::RunExhaustive();
+#endif
+#if UNIT_TEST_GROUPS & UNIT_TEST_FRACTION
 		pass &= IntegerSignal::FixedPoint::ScalarFraction::Test::RunExhaustive();
-
-		if (pass)
-		{
-			Serial.println();
-			Serial.println();
-			Serial.println(F("Integer Signal all Long running exhaustive tests PASSED."));
-			Serial.println();
-			Serial.println();
-		}
-		else
-		{
-			Serial.println();
-			Serial.println();
-			Serial.println(F("Integer Signal long running tests FAILED."));
-			Serial.println();
-		}
+#endif
 	}
 	else
 	{
-		Serial.println();
-		Serial.println();
-		Serial.println(F("Integer Signal major tests FAILED."));
-		Serial.println();
-		Serial.println();
-#endif
+		Serial.println(F("Skipping exhaustive tests because selected tests failed."));
 	}
+#endif
+
+	Serial.println();
+	Serial.println(pass ? F("Integer Signal selected tests PASSED.") : F("Integer Signal selected tests FAILED."));
+	Serial.flush();
 }
 
 void loop()

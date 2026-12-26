@@ -79,7 +79,7 @@ namespace BenchmarkScalarGetPath
 	};
 #endif
 
-#if !defined(INTEGER_SIGNAL_DISABLE_ACCELERATION) && (defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV)))
+#if !defined(INTEGER_SIGNAL_DISABLE_ACCELERATION) && (defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV) && !defined(__ARM_ARCH_EXT_IDIV__)))
 	template<>
 	struct UnsignedSelected<uint32_t>
 	{

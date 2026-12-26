@@ -1,6 +1,26 @@
 
 #define SERIAL_BAUD_RATE 115200
 
+#define BENCHMARK_FACTOR_SCALE     (1UL << 0)
+#define BENCHMARK_FRACTION         (1UL << 1)
+#define BENCHMARK_OPERATIONS       (1UL << 2)
+#define BENCHMARK_TRIGONOMETRY     (1UL << 3)
+#define BENCHMARK_COLORS           (1UL << 4)
+#define BENCHMARK_OKLCH_SATURATION (1UL << 5)
+#define BENCHMARK_FILTERS          (1UL << 6)
+#define BENCHMARK_CURVES           (1UL << 7)
+#define BENCHMARK_COLOR_MODELS     (1UL << 8)
+#define BENCHMARK_ALL              ((1UL << 9) - 1)
+
+// Select one group or combine groups; see README.md.
+#ifndef BENCHMARK_GROUPS
+#define BENCHMARK_GROUPS BENCHMARK_COLOR_MODELS
+#endif
+
+#if (BENCHMARK_GROUPS == 0) || ((BENCHMARK_GROUPS & ~BENCHMARK_ALL) != 0)
+#error BENCHMARK_GROUPS must select one or more valid benchmark groups.
+#endif
+
 #include <Arduino.h>
 #include <IntegerSignal.h>
 
@@ -12,6 +32,7 @@
 #include "Trigonometry.h"
 #include "Colors.h"
 #include "OklchSaturationBenchmark.h"
+#include "ColorModelBenchmark.h"
 
 using namespace IntegerSignal;
 
@@ -20,6 +41,7 @@ inline void PrintPlaform();
 void setup()
 {
 	Serial.begin(SERIAL_BAUD_RATE);
+	delay(1000);
 	while (!Serial)
 		;
 	delay(1000);
@@ -32,45 +54,53 @@ void setup()
 	Serial.println();
 	Serial.println();
 
-	Serial.println(F("Average Call Duration (ns)"));
+	Serial.print(F("Benchmark group mask: "));
+	Serial.println(uint32_t(BENCHMARK_GROUPS));
+	Serial.println(F("Average call durations are in ns unless otherwise stated."));
 	Serial.println();
 
+#if BENCHMARK_GROUPS & BENCHMARK_FACTOR_SCALE
 	Serial.println(F("FactorScale"));
 	BenchmarkFactorScale<>();
 	Serial.println();
-
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_FRACTION
 	Serial.println(F("ScalarFraction"));
 	BenchmarkUFraction<>();
 	BenchmarkFraction<>();
 	Serial.println();
-
-	IntegerSignal::Color::Benchmark::OklchSaturation();
-	Serial.println();
-
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_OPERATIONS
 	Serial.println(F("Mix"));
 	BenchmarkMix();
-	Serial.println();
-
 	Serial.println(F("Scale Up"));
 	BenchmarkScaleUp();
-	Serial.println();
-
 	Serial.println(F("Square Root"));
 	BenchmarkSquareRoot();
 	Serial.println();
-
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_TRIGONOMETRY
 	Serial.println(F("Sine"));
 	BenchmarkSine<>();
-	Serial.println();
-
 	Serial.println(F("Tangent"));
 	BenchmarkTangent<>();
-	Serial.println();*/
-
-	Serial.println(F("Color Conversions (HSV/RGB)"));
+	Serial.println();
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_COLORS
+	Serial.println(F("Color conversions (HSV and OKLCH)"));
 	BenchmarkColors();
 	Serial.println();
-
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_OKLCH_SATURATION
+	IntegerSignal::Color::Benchmark::OklchSaturation();
+	Serial.println();
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_COLOR_MODELS
+	Serial.println(F("Color model comparison (HSV, OKLCH, Evenlab and Evenlch)"));
+	IntegerSignal::Color::Benchmark::ColorModels::RunAll();
+	Serial.println();
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_FILTERS
 	Serial.println(F("Filters"));
 	Serial.println(F("\tVirtual Interface"));
 	BenchmarkFilters<Filter::IFilter<uint8_t>, Filter::IFilter<uint16_t>, Filter::IFilter<uint32_t>>();
@@ -81,7 +111,8 @@ void setup()
 	Serial.println(F("\tDEMA"));
 	BenchmarkFilters<Filters::DemaU8<>, Filters::DemaU16<>, Filters::DemaU32<>>();
 	Serial.println();
-
+#endif
+#if BENCHMARK_GROUPS & BENCHMARK_CURVES
 	Serial.println(F("Curves"));
 	Serial.println(F("\tVirtual Interface"));
 	Curves::Template::Interface<Curves::Template::Curve<uint8_t>, uint8_t> iCurve8{};
@@ -100,10 +131,10 @@ void setup()
 	BenchmarkCurves<Curves::Power3U8<>, Curves::Power3U16<>, Curves::Power3U32<>>();
 	Serial.println(F("\tRoot2"));
 	BenchmarkCurves<Curves::Root2U8<>, Curves::Root2U16<>, Curves::Root2U32<>>();
-
-	Serial.println(F("\tPower2+Limit")); // Chained curves.
+	Serial.println(F("\tPower2+Limit"));
 	BenchmarkCurves<Curves::LimitU8<0, INT8_MAX, Curves::Power2U8<>>, Curves::LimitU16<0, INT16_MAX, Curves::Power2U16<>>, Curves::LimitU32<0, INT32_MAX, Curves::Power2U32<>>>();
 	Serial.println();
+#endif
 
 }
 

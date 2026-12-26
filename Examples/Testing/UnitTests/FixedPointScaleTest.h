@@ -494,6 +494,18 @@ namespace IntegerSignal
 					return errorCount == 0;
 				}
 
+				static_assert(Scale8::GetFactorConstexpr<uint8_t>(1, 2) == Scale8::SCALE_1X / 2,
+					"Class Scale8 GetFactorConstexpr must remain constexpr-capable.");
+				static_assert(Scale16::GetFactorConstexpr<uint8_t>(1, 2) == Scale16::SCALE_1X / 2,
+					"Class Scale16 GetFactorConstexpr must remain constexpr-capable.");
+				static_assert(Scale32::GetFactorConstexpr<uint8_t>(1, 2) == Scale32::SCALE_1X / 2,
+					"Class Scale32 GetFactorConstexpr must remain constexpr-capable.");
+				static_assert(Scale8::GetFactor<uint8_t>(1, 2) == Scale8::SCALE_1X / 2,
+					"Class Scale8 automatic GetFactor must remain constexpr-capable.");
+				static_assert(Scale16::GetFactor<uint8_t>(1, 2) == Scale16::SCALE_1X / 2,
+					"Class Scale16 automatic GetFactor must remain constexpr-capable.");
+				static_assert(Scale32::GetFactor<uint8_t>(1, 2) == Scale32::SCALE_1X / 2,
+					"Class Scale32 automatic GetFactor must remain constexpr-capable.");
 				static_assert(Factor::Constexpr::GetFactor8<uint8_t>(1, 2) == Scale8::SCALE_1X / 2,
 					"Constexpr Scale8 GetFactor must remain constexpr-capable.");
 				static_assert(Factor::Constexpr::GetFactor16<uint8_t>(1, 2) == Scale16::SCALE_1X / 2,

@@ -6,19 +6,20 @@
 template<uint32_t TestSize = BenchmarkConfig::TestSize>
 void BenchmarkMix()
 {
-	volatile uint8_t testU8 = UINT8_MAX;
-	volatile uint16_t testU16 = UINT16_MAX;
-	volatile uint32_t testU32 = UINT32_MAX;
+	volatile uint8_t testU8 = 0, fromU8 = 0, toU8 = 0;
+	volatile uint16_t testU16 = 0, fromU16 = 0, toU16 = 0;
+	volatile uint32_t testU32 = 0, fromU32 = 0, toU32 = 0;
 
 	uint32_t DurationTotal = 0;
 
 	Serial.println(F("\tLinear 50/50"));
 	Serial.print(F("\t(8 Bit)\t\t"));
-	testU8 = UINT8_MAX;
+	fromU8 = 17; toU8 = 193;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU8 = IntegerSignal::Mix::LinearU8(testU8, UINT8_MAX);
+		testU8 = IntegerSignal::Mix::LinearU8(fromU8, toU8);
+		fromU8 += 29; toU8 += 71;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -26,11 +27,12 @@ void BenchmarkMix()
 	Serial.println();
 
 	Serial.print(F("\t(16 Bit)\t"));
-	testU16 = UINT16_MAX;
+	fromU16 = 4352; toU16 = 49408;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU16 = IntegerSignal::Mix::LinearU16(testU16, UINT16_MAX);
+		testU16 = IntegerSignal::Mix::LinearU16(fromU16, toU16);
+		fromU16 += 7439; toU16 += 18211;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -38,11 +40,12 @@ void BenchmarkMix()
 	Serial.println();
 
 	Serial.print(F("\t(32 Bit)\t"));
-	testU32 = UINT32_MAX;
+	fromU32 = 0x11000000UL; toU32 = 0xC1000000UL;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU32 = IntegerSignal::Mix::LinearU32(testU32, UINT32_MAX);
+		testU32 = IntegerSignal::Mix::LinearU32(fromU32, toU32);
+		fromU32 += 0x1D0F172FUL; toU32 += 0x4723251DUL;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -52,11 +55,12 @@ void BenchmarkMix()
 
 	Serial.println(F("\tLinear [0;255]"));
 	Serial.print(F("\t(8 Bit)\t\t"));
-	testU8 = UINT8_MAX;
+	fromU8 = 17; toU8 = 193;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU8 = IntegerSignal::Mix::LinearU8(testU8, UINT8_MAX, (uint8_t)i);
+		testU8 = IntegerSignal::Mix::LinearU8(fromU8, toU8, uint8_t(i));
+		fromU8 += 29; toU8 += 71;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -64,11 +68,12 @@ void BenchmarkMix()
 	Serial.println();
 
 	Serial.print(F("\t(16 Bit)\t"));
-	testU16 = UINT16_MAX;
+	fromU16 = 4352; toU16 = 49408;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU16 = IntegerSignal::Mix::LinearU16(testU16, UINT16_MAX, (uint8_t)i);
+		testU16 = IntegerSignal::Mix::LinearU16(fromU16, toU16, uint8_t(i));
+		fromU16 += 7439; toU16 += 18211;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -76,11 +81,12 @@ void BenchmarkMix()
 	Serial.println();
 
 	Serial.print(F("\t(32 Bit)\t"));
-	testU32 = UINT32_MAX;
+	fromU32 = 0x11000000UL; toU32 = 0xC1000000UL;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU32 = IntegerSignal::Mix::LinearU32(testU32, UINT32_MAX, (uint8_t)i);
+		testU32 = IntegerSignal::Mix::LinearU32(fromU32, toU32, uint8_t(i));
+		fromU32 += 0x1D0F172FUL; toU32 += 0x4723251DUL;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -91,11 +97,12 @@ void BenchmarkMix()
 
 	Serial.println(F("\tPower 50/50"));
 	Serial.print(F("\t(8 Bit)\t\t"));
-	testU8 = UINT8_MAX;
+	fromU8 = 17; toU8 = 193;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU8 = IntegerSignal::Mix::Power2U8(testU8, UINT8_MAX);
+		testU8 = IntegerSignal::Mix::Power2U8(fromU8, toU8);
+		fromU8 += 29; toU8 += 71;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -103,11 +110,12 @@ void BenchmarkMix()
 	Serial.println();
 
 	Serial.print(F("\t(16 Bit)\t"));
-	testU16 = UINT16_MAX;
+	fromU16 = 4352; toU16 = 49408;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU16 = IntegerSignal::Mix::Power2U16(testU16, UINT16_MAX);
+		testU16 = IntegerSignal::Mix::Power2U16(fromU16, toU16);
+		fromU16 += 7439; toU16 += 18211;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);
@@ -115,11 +123,12 @@ void BenchmarkMix()
 	Serial.println();
 
 	Serial.print(F("\t(32 Bit)\t"));
-	testU32 = UINT32_MAX;
+	fromU32 = 0x11000000UL; toU32 = 0xC1000000UL;
 	DurationTotal = micros();
 	for (benchmark_count_t i = 0; i < TestSize; i++)
 	{
-		testU32 = IntegerSignal::Mix::Power2U32(testU32, UINT32_MAX);
+		testU32 = IntegerSignal::Mix::Power2U32(fromU32, toU32);
+		fromU32 += 0x1D0F172FUL; toU32 += 0x4723251DUL;
 	}
 	DurationTotal = micros() - DurationTotal;
 	PrintAverageNanoseconds(DurationTotal, TestSize);

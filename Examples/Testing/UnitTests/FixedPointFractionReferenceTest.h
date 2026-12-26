@@ -40,12 +40,19 @@ namespace IntegerSignal
 				static_assert(Fraction16::GetScalarConstexpr(int16_t(-1), int16_t(2)) == -8192, "Class Q0.14 constexpr conversion.");
 				static_assert(Fraction32::GetScalarConstexpr(int32_t(-1), int32_t(2)) == -536870912, "Class Q0.30 constexpr conversion.");
 
-				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || UFraction8::GetScalar(uint8_t(1), uint8_t(2)) == 64, "Class UQ0.7 automatic constant evaluation.");
-				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || UFraction16::GetScalar(uint16_t(1), uint16_t(2)) == 16384, "Class UQ0.15 automatic constant evaluation.");
-				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || UFraction32::GetScalar(uint32_t(1), uint32_t(2)) == 1073741824u, "Class UQ0.31 automatic constant evaluation.");
-				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || Fraction8::GetScalar(int8_t(-1), int8_t(2)) == -32, "Class Q0.6 automatic constant evaluation.");
-				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || Fraction16::GetScalar(int16_t(-1), int16_t(2)) == -8192, "Class Q0.14 automatic constant evaluation.");
-				static_assert(!TypeTraits::TypeEvaluation::IsConstantEvaluated() || Fraction32::GetScalar(int32_t(-1), int32_t(2)) == -536870912, "Class Q0.30 automatic constant evaluation.");
+				static_assert(UFraction8::GetScalar(uint8_t(1), uint8_t(2)) == 64, "Class UQ0.7 automatic constant evaluation.");
+				static_assert(UFraction16::GetScalar(uint16_t(1), uint16_t(2)) == 16384, "Class UQ0.15 automatic constant evaluation.");
+				static_assert(UFraction32::GetScalar(uint32_t(1), uint32_t(2)) == 1073741824u, "Class UQ0.31 automatic constant evaluation.");
+				static_assert(Fraction8::GetScalar(int8_t(-1), int8_t(2)) == -32, "Class Q0.6 automatic constant evaluation.");
+				static_assert(Fraction16::GetScalar(int16_t(-1), int16_t(2)) == -8192, "Class Q0.14 automatic constant evaluation.");
+				static_assert(Fraction32::GetScalar(int32_t(-1), int32_t(2)) == -536870912, "Class Q0.30 automatic constant evaluation.");
+
+				static_assert(Scalar::GetScalarU8(uint8_t(1), uint8_t(2)) == 64, "Scalar::GetScalarU8 automatic constant evaluation.");
+				static_assert(Scalar::GetScalarU16(uint16_t(1), uint16_t(2)) == 16384, "Scalar::GetScalarU16 automatic constant evaluation.");
+				static_assert(Scalar::GetScalarU32(uint32_t(1), uint32_t(2)) == 1073741824u, "Scalar::GetScalarU32 automatic constant evaluation.");
+				static_assert(Scalar::GetScalarS8(int8_t(-1), int8_t(2)) == -32, "Scalar::GetScalarS8 automatic constant evaluation.");
+				static_assert(Scalar::GetScalarS16(int16_t(-1), int16_t(2)) == -8192, "Scalar::GetScalarS16 automatic constant evaluation.");
+				static_assert(Scalar::GetScalarS32(int32_t(-1), int32_t(2)) == -536870912, "Scalar::GetScalarS32 automatic constant evaluation.");
 
 				static constexpr uint8_t ConstexprFractionU8 = ScalarFraction::Fraction(UFRACTION8_1X, uint8_t(7));
 				static constexpr uint16_t ConstexprFractionU16 = ScalarFraction::Fraction(UFRACTION16_1X, uint16_t(9));

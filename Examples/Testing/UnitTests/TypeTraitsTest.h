@@ -4,10 +4,15 @@
 #include <IntegerSignalTesting.h>
 #include <stdint.h>
 
+#if defined(__has_include)
 #if __has_include(<type_traits>)
 #include <type_traits>
 using std::is_same;
-#else
+#define INTEGER_SIGNAL_TEST_HAS_STD_TYPE_TRAITS 1
+#endif
+#endif
+
+#if !defined(INTEGER_SIGNAL_TEST_HAS_STD_TYPE_TRAITS)
 template<typename A, typename B>
 struct is_same { static const bool value = false; };
 
@@ -188,11 +193,20 @@ namespace IntegerSignal
 				static_assert(TypeTraits::TypeDispatch::is_same<typename TypeTraits::TypeEvaluation::evaluation_tag<true>::type, TypeTraits::TypeEvaluation::ConstantEvaluatedType>::value, "evaluation_tag<true>");
 				static_assert(TypeTraits::TypeDispatch::is_same<typename TypeTraits::TypeEvaluation::evaluation_tag<false>::type, TypeTraits::TypeEvaluation::RuntimeEvaluatedType>::value, "evaluation_tag<false>");
 				static_assert(TypeTraits::TypeDispatch::is_same<decltype(TypeTraits::TypeEvaluation::GetEvaluationTag()), typename TypeTraits::TypeEvaluation::evaluation_tag<TypeTraits::TypeEvaluation::IsConstantEvaluated()>::type>::value, "GetEvaluationTag return type");
+#if INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED || defined(__GNUC__) || defined(__clang__)
+				static_assert(TypeTraits::TypeEvaluation::IsConstantEvaluated(1), "IsConstantEvaluated(a) in constant expression");
+				static_assert(TypeTraits::TypeEvaluation::IsConstantEvaluated(1, 2), "IsConstantEvaluated(a, b) in constant expression");
+#endif
+
+				volatile int runtimeA = 1;
+				volatile int runtimeB = 2;
 
 				bool pass = true;
 				pass &= TypeTraits::TypeDispatch::is_same<typename TypeTraits::TypeEvaluation::evaluation_tag<true>::type, TypeTraits::TypeEvaluation::ConstantEvaluatedType>::value;
 				pass &= TypeTraits::TypeDispatch::is_same<typename TypeTraits::TypeEvaluation::evaluation_tag<false>::type, TypeTraits::TypeEvaluation::RuntimeEvaluatedType>::value;
 				pass &= TypeTraits::TypeDispatch::is_same<decltype(TypeTraits::TypeEvaluation::GetEvaluationTag()), typename TypeTraits::TypeEvaluation::evaluation_tag<TypeTraits::TypeEvaluation::IsConstantEvaluated()>::type>::value;
+				pass &= !TypeTraits::TypeEvaluation::IsConstantEvaluated(int(runtimeA));
+				pass &= !TypeTraits::TypeEvaluation::IsConstantEvaluated(int(runtimeA), int(runtimeB));
 				return pass;
 			}
 
