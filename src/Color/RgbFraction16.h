@@ -298,10 +298,10 @@ namespace IntegerSignal
 		{
 			return Hsv::TemplateHsvNative<color_t, component_t, COMPONENT_MAX, 15,
 				UFraction16::FRACTION_1X>(hue, saturation, value,
-				[](const component_t red, const component_t green, const component_t blue)
-				{
-					return Color(red, green, blue);
-				});
+					[](const component_t red, const component_t green, const component_t blue)
+					{
+						return Color(red, green, blue);
+					});
 		}
 
 		/// <summary>Fractional RGB constant for black (0,0,0).</summary>

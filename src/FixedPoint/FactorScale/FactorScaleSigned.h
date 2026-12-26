@@ -48,7 +48,7 @@ namespace IntegerSignal
 					return denominator == 0 ? SCALE_UNIT :
 						static_cast<factor_t>(LimitValue<intermediate_t>(
 							(static_cast<intermediate_t>(numerator) * static_cast<intermediate_t>(SCALE_UNIT)) /
-								static_cast<intermediate_t>(denominator),
+							static_cast<intermediate_t>(denominator),
 							static_cast<intermediate_t>(SCALE_MIN), static_cast<intermediate_t>(SCALE_MAX)));
 				}
 
