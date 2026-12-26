@@ -6,6 +6,7 @@
 #include "Hsv.h"
 #include "Oklch.h"
 #include "OklchSaturation.h"
+#include "Evenlab.h"
 
 namespace IntegerSignal
 {
@@ -181,6 +182,39 @@ namespace IntegerSignal
 		inline Oklch::oklch_t ToOklch(const color_t& color)
 		{
 			return Oklch::FromLinearRgb(color.red, color.green, color.blue);
+		}
+
+		/// <summary>Convert linear-light fractional RGB to Evenlab Cartesian coordinates.</summary>
+		inline Evenlab::evenlab_t ToEvenlab(const color_t& color)
+		{
+			return Evenlab::FromLinearRgb(color.red, color.green, color.blue);
+		}
+
+		/// <summary>Convert Evenlab Cartesian coordinates to linear-light fractional RGB; out-of-gamut channels are clamped.</summary>
+		inline color_t ColorEvenlab(const Evenlab::evenlab_t lab)
+		{
+			return Evenlab::ToRgb<color_t, component_t, COMPONENT_MAX>(lab,
+				[](const component_t red, const component_t green, const component_t blue)
+				{
+					return Color(red, green, blue);
+				});
+		}
+
+		/// <summary>Convert linear-light fractional RGB to corrected Evenlch; achromatic hue is zero.</summary>
+		inline Evenlab::evenlch_t ToEvenlch(const color_t& color)
+		{
+			return Evenlab::ToEvenlch(ToEvenlab(color));
+		}
+
+		/// <summary>Convert corrected Evenlch to linear-light fractional RGB; out-of-gamut channels are clamped.</summary>
+		inline color_t ColorEvenlch(const ufraction16_t lightness, const ufraction16_t chroma,
+			const Trigonometry::angle_t hue)
+		{
+			return Evenlab::EvenlchToRgb<color_t, component_t, COMPONENT_MAX>(lightness, chroma, hue,
+				[](const component_t red, const component_t green, const component_t blue)
+				{
+					return Color(red, green, blue);
+				});
 		}
 
 		/// <summary>

@@ -20,6 +20,7 @@
 #include "Color/Rgb10.h"
 #include "Color/RgbFraction16.h"
 #include "Color/Oklch.h"
+#include "Color/Evenlab.h"
 
 #include "Curve/ICurve.h"
 #include "Curve/Signed.h"
