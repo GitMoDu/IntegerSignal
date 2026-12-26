@@ -56,14 +56,20 @@ namespace IntegerSignal
 			static constexpr int32_t TWO_PI_Q24 = 105414357;
 
 			static inline int32_t MulQ24(const int32_t a, const int32_t b)
-			{ return int32_t((int64_t(a) * b) >> 24); }
+			{
+				return int32_t((int64_t(a) * b) >> 24);
+			}
 
 			static inline int32_t LimitQ14(const int32_t value)
-			{ return LimitValue<int32_t>(value, -16384, 16384); }
+			{
+				return LimitValue<int32_t>(value, -16384, 16384);
+			}
 
 			static inline int32_t MatrixQ24(const int32_t x, const int32_t y, const int32_t z,
 				const int32_t cx, const int32_t cy, const int32_t cz)
-			{ return MulQ24(x, cx) + MulQ24(y, cy) + MulQ24(z, cz); }
+			{
+				return MulQ24(x, cx) + MulQ24(y, cy) + MulQ24(z, cz);
+			}
 
 			static inline int32_t CubeRootQ24(int32_t cone)
 			{
@@ -96,10 +102,14 @@ namespace IntegerSignal
 			}
 
 			static inline int32_t LengthQ24(const int32_t a, const int32_t b)
-			{ return int32_t(SquareRoot64(uint64_t(int64_t(a) * a) + uint64_t(int64_t(b) * b))); }
+			{
+				return int32_t(SquareRoot64(uint64_t(int64_t(a) * a) + uint64_t(int64_t(b) * b)));
+			}
 
 			static inline int32_t HueToRadians(const Trigonometry::angle_t hue)
-			{ return int32_t((int64_t(hue) * TWO_PI_Q24) >> 16); }
+			{
+				return int32_t((int64_t(hue) * TWO_PI_Q24) >> 16);
+			}
 
 			static inline Trigonometry::angle_t RadiansToHue(int32_t radians)
 			{
@@ -275,13 +285,18 @@ namespace IntegerSignal
 				return FromLinearRgb(rq, gq, bq);
 			}
 
-			template<typename color_t, typename component_t, component_t COMPONENT_MAX, typename ColorFunc>
-			static inline color_t CartesianToRgb(const ufraction16_t lightness,
-				const int32_t aq, const int32_t bq, ColorFunc&& colorFunc)
+			struct rgb_q15_t { ufraction16_t red; ufraction16_t green; ufraction16_t blue; };
+
+#if defined(__AVR__)
+			// Share the expensive inverse math across RGB formats on flash-limited AVR.
+			__attribute__((noinline))
+#endif
+				static inline rgb_q15_t CartesianToLinearRgb(const ufraction16_t lightness,
+					const int32_t aq, const int32_t bq)
 			{
 				const int32_t lq = LimitValue<int32_t>(lightness, 0, Q15) * 512;
 				if (lq == Q24 && aq == 0 && bq == 0)
-					return colorFunc(COMPONENT_MAX, COMPONENT_MAX, COMPONENT_MAX);
+					return { Q15, Q15, Q15 };
 				const int32_t chroma = LengthQ24(aq, bq);
 				const int32_t open = int32_t((int64_t(Q24) << 24) / OpenDenominator(chroma));
 				const int32_t sa = MulQ24(aq, open), sb = MulQ24(bq, open);
@@ -290,55 +305,72 @@ namespace IntegerSignal
 				const int32_t gRoot = y;
 				const int32_t bRoot = y + MulQ24(sa, 1253239) - MulQ24(sb, 24486072);
 				const auto unroot = [](const int32_t root) -> int64_t
-				{
-					const int64_t above = root > 9686330 ? root : 9686330;
-					// Q20 range reduction bounds the cubic product even for chroma near 2.
-					if (above > int64_t(16) * Q24)
 					{
-						const int64_t reduced = above >> 4;
-						const int64_t square = (reduced * reduced) >> 20;
-						return (((square * reduced) >> 20) * 16) - above + root;
-					}
-					const int64_t square = (above * above) >> 24;
-					return ((square * above) >> 24) - above + root;
-				};
+						const int64_t above = root > 9686330 ? root : 9686330;
+						// Q20 range reduction bounds the cubic product even for chroma near 2.
+						if (above > int64_t(16) * Q24)
+						{
+							const int64_t reduced = above >> 4;
+							const int64_t square = (reduced * reduced) >> 20;
+							return (((square * reduced) >> 20) * 16) - above + root;
+						}
+						const int64_t square = (above * above) >> 24;
+						return ((square * above) >> 24) - above + root;
+					};
 				// The bounded Q24 roots, cubes and matrix products fit in int64_t.
 				const int64_t rr = unroot(rRoot), gr = unroot(gRoot), br = unroot(bRoot);
 				const int64_t red = (rr * 2866956 - gr * 2102473 + br * 7596) >> 24;
 				const int64_t green = (-rr * 855932 + gr * 1753015 - br * 125005) >> 24;
 				const int64_t blue = (rr * 34757 - gr * 478658 + br * 1215979) >> 24;
-				const ufraction16_t r15 = ufraction16_t(LimitValue<int64_t>(red >> 9, 0, Q15));
-				const ufraction16_t g15 = ufraction16_t(LimitValue<int64_t>(green >> 9, 0, Q15));
-				const ufraction16_t b15 = ufraction16_t(LimitValue<int64_t>(blue >> 9, 0, Q15));
-				return colorFunc(component_t(Fraction(r15, COMPONENT_MAX)),
-					component_t(Fraction(g15, COMPONENT_MAX)), component_t(Fraction(b15, COMPONENT_MAX)));
+				return { ufraction16_t(LimitValue<int64_t>(red >> 9, 0, Q15)),
+					ufraction16_t(LimitValue<int64_t>(green >> 9, 0, Q15)),
+					ufraction16_t(LimitValue<int64_t>(blue >> 9, 0, Q15)) };
+			}
+
+			template<typename color_t, typename component_t, component_t COMPONENT_MAX, typename ColorFunc>
+			static inline color_t CartesianToRgb(const ufraction16_t lightness,
+				const int32_t aq, const int32_t bq, ColorFunc&& colorFunc)
+			{
+				const rgb_q15_t rgb = CartesianToLinearRgb(lightness, aq, bq);
+				return colorFunc(component_t(Fraction(rgb.red, COMPONENT_MAX)),
+					component_t(Fraction(rgb.green, COMPONENT_MAX)), component_t(Fraction(rgb.blue, COMPONENT_MAX)));
 			}
 		}
 
 		static inline evenlab_t FromLinearRgb(const ufraction16_t red,
 			const ufraction16_t green, const ufraction16_t blue)
-		{ return Implementation::FromLinearRgb(red, green, blue); }
+		{
+			return Implementation::FromLinearRgb(red, green, blue);
+		}
 
 		/// Native unsigned RGB components are clamped to COMPONENT_MAX, which must be nonzero
 		/// and representable by rgb_component_t. No sRGB transfer curve is applied.
 		template<typename rgb_component_t, uint32_t COMPONENT_MAX>
 		static inline evenlab_t FromRgb(const rgb_component_t red,
 			const rgb_component_t green, const rgb_component_t blue)
-		{ return Implementation::FromNativeRgb<rgb_component_t, COMPONENT_MAX>(red, green, blue); }
+		{
+			return Implementation::FromNativeRgb<rgb_component_t, COMPONENT_MAX>(red, green, blue);
+		}
 
 		/// Corrected perceptual hue, not the raw Cartesian angle; exact neutrals return hue zero.
 		static inline evenlch_t ToEvenlch(const evenlab_t lab)
-		{ return Implementation::LabToEvenlch(lab); }
+		{
+			return Implementation::LabToEvenlch(lab);
+		}
 
 		/// For chroma greater than one, a or b may be clipped to the Cartesian storage range.
 		static inline evenlab_t FromEvenlch(const ufraction16_t lightness,
 			const ufraction16_t chroma, const Trigonometry::angle_t hue)
-		{ return Implementation::EvenlchToLab(lightness, chroma, hue); }
+		{
+			return Implementation::EvenlchToLab(lightness, chroma, hue);
+		}
 
 		template<typename color_t, typename component_t, component_t COMPONENT_MAX, typename ColorFunc>
 		static inline color_t ToRgb(const evenlab_t lab, ColorFunc&& colorFunc)
-		{ return Implementation::CartesianToRgb<color_t, component_t, COMPONENT_MAX>(lab.lightness,
-			Implementation::LimitQ14(lab.a) * 1024, Implementation::LimitQ14(lab.b) * 1024, colorFunc); }
+		{
+			return Implementation::CartesianToRgb<color_t, component_t, COMPONENT_MAX>(lab.lightness,
+				Implementation::LimitQ14(lab.a) * 1024, Implementation::LimitQ14(lab.b) * 1024, colorFunc);
+		}
 
 		template<typename color_t, typename component_t, component_t COMPONENT_MAX, typename ColorFunc>
 		static inline color_t EvenlchToRgb(const ufraction16_t lightness,
