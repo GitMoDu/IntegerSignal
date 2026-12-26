@@ -7,7 +7,7 @@ Header-only C++ library for fast, deterministic, integer-only signal processing 
 - Core embedded utilities for constrained targets: lightweight integer math, traits, bit/byte helpers, conversions, mixing, integer square root
 - Fixed-point Fraction [-1; 1] and Scale [1/N; N] primitives as first-class DSP features
 - Composable Filters and Curves (EMA/DEMA/LowPass, Power/SquareRoot/Clamp...)
-- Color models (RGB8 / RGB10 / Fraction 15:15:15) with HSV and Oklch conversion and interpolation helpers
+- Color models (RGB8 / RGB10 / Fraction 15:15:15) with HSV, Oklch and Evenlab/Evenlch conversion and interpolation helpers
 - Trigonometry: integer sine, cosine, and tangent with selectable 64- or 256-entry lookup tables for different memory trade-offs
 
 ## Why IntegerSignal?
@@ -48,15 +48,42 @@ These C++11-compatible utilities provide alternatives to selected standard-libra
 
 IntegerSignal provides RGB8 and RGB10 color formats, as well as fractional RGB
 with UQ0.15 components for high-precision intermediate calculations. It includes
-integer-based conversion between RGB and HSV or OKLCH, plus RGB interpolation
-helpers. HSV and OKLCH offer different ways to choose colors by hue; OKLCH also
-provides relative and pastel saturation variants.
+integer-based conversion between linear RGB and HSV, OKLCH, or Evenlab/Evenlch,
+plus RGB interpolation helpers. HSV and OKLCH offer different ways to choose
+colors by hue; OKLCH also provides relative and pastel saturation variants.
+
+Evenlab 0.1 uses CIE L* lightness and is available both as Cartesian Evenlab
+and corrected polar Evenlch. RGB components are linear-light values, not sRGB
+encoded values. RGB8, RGB10 and fractional RGB offer `ToEvenlab`, `ColorEvenlab`,
+`ToEvenlch` and `ColorEvenlch` conversion helpers. Lightness uses UQ0.15,
+Cartesian a/b use signed Q0.14, chroma uses UQ0.15 and hue uses the modular
+angle type. Conversion to RGB clamps out-of-gamut channels; this is clipping,
+not the reference library's lightness-preserving gamut mapping. Evenlab and
+Evenlch are optional alternatives to the existing models. Direct Evenlch-to-RGB
+conversion retains the full chroma input; converting through Cartesian Evenlab
+first clamps a/b to [-1, 1]. See the [Evenlab
+reference](https://meetevenlab.vercel.app/details.html) for the model and its
+limitations, and the [Evenlab license notice](src/Color/EVENLAB_LICENSE.txt) for
+attribution. `Examples/Testing/UnitTests` includes integer-only Evenlab and
+Evenlch regression tests and a floating-point reference sweep; its
+[test groups](Examples/Testing/UnitTests/README.md) can be selected individually
+on flash-limited boards. The library itself remains integer-only. The
+[benchmark project](Examples/Benchmark/README.md) compares conversions on the
+target device.
+
+```cpp
+const auto rgb = IntegerSignal::Rgb8::Color(128, 64, 32); // linear-light components
+const auto lab = IntegerSignal::Rgb8::ToEvenlab(rgb);
+const auto lch = IntegerSignal::Rgb8::ToEvenlch(rgb);
+const auto fromLab = IntegerSignal::Rgb8::ColorEvenlab(lab);
+const auto fromLch = IntegerSignal::Rgb8::ColorEvenlch(lch.lightness, lch.chroma, lch.hue);
+```
 
 #### Choosing a color model
 
 The maps below compare these ways of selecting colors. Hue runs left to right;
 saturation or chroma increases bottom to top. The gray strip shows relative
-luminance at maximum saturation or chroma. HSV and OKLCH use different hue angles.
+luminance at maximum saturation or chroma. Hue angles differ between models.
 
 | HSV | OKLCH |
 | --- | --- |
@@ -65,11 +92,17 @@ luminance at maximum saturation or chroma. HSV and OKLCH use different hue angle
 | **OKLCH relative** | **OKLCH pastel** |
 | ![OKLCH relative saturation](Media/oklch-relative.png) | ![OKLCH pastel saturation](Media/oklch-pastel.png) |
 | Vivid, gamut-aware colors; equal saturation does not imply equal chroma. | Hue-independent chroma bound; consistent chroma but limited vividness. |
+| **Evenlab** | **Evenlch** |
+| ![Evenlab Cartesian angle and chroma](Media/evenlab.png) | ![Evenlch corrected hue and chroma](Media/evenlch.png) |
+| Cartesian a/b circle; the horizontal axis is its raw angle. | Corrected perceptual hue; its angle differs from the raw Evenlab angle. |
 
-Maps show HSV at value 0.70 and OKLCH at lightness 0.70. OKLCH chroma
-ranges from 0 to 0.32; saturation ranges from 0 to 1. Linear RGB output
-is encoded as sRGB for display; LED appearance depends on calibration.
-OKLCH lightness approximates perceived lightness, not physical LED luminance.
+Maps show HSV at value 0.70, and OKLCH and Evenlab/Evenlch at lightness
+0.70. Absolute chroma ranges from 0 to approximately 0.32; saturation ranges
+from 0 to 1. The same numeric lightness, chroma, or hue does not imply the same
+appearance across models. Out-of-gamut RGB channels are clipped; the Evenlab
+and Evenlch maps show clipped colors without hatching. Linear RGB output is
+encoded as sRGB for display; LED appearance depends on calibration. Perceptual
+lightness is not physical LED luminance.
 
 The relative and pastel variants are OKLCH-based, not HSLuv or HPLuv.
 On slower MCUs, especially 8-bit MCUs such as AVR, HSV is much faster than
@@ -121,7 +154,7 @@ int16_t inverted = FixedPoint::FactorScale::Scale<int16_t>(signedScale, 100); //
 - `src/Base/` — core embedded utilities (traits, operations, mix/interpolate, convert, bit/byte helpers, integer square root)
 - `src/Filter/` — EMA, DEMA, LowPass, and helpers
 - `src/Curve/` — Power, Root, Limit/Clamp, ScaleDown, etc.
-- `src/Color/` — RGB8, RGB10, Fraction16, HSV, and Oklch
+- `src/Color/` — RGB8, RGB10, Fraction16, HSV, Oklch, and Evenlab/Evenlch
 - `src/Trigonometry/` — integer trigonometry helpers and lookup tables
 - `Examples/` — Arduino sketches
 
