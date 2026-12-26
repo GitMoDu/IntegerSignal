@@ -5,6 +5,7 @@
 #include "Base/Operation.h"
 #include "Base/TypeTraits.h"
 #include "Base/BitSize.h"
+#include "Base/BitShift.h"
 #include "ScalarRatio.h"
 
 namespace IntegerSignal
@@ -283,7 +284,7 @@ namespace IntegerSignal
 					template<typename T>
 					inline int32_t GetScalarS32(const T numerator, const T denominator)
 					{
-#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV))
+#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV) && !defined(__ARM_ARCH_EXT_IDIV__))
 						return Runtime::GetScalarS32(numerator, denominator);
 #else
 						return Constexpr::GetScalarS32(numerator, denominator);

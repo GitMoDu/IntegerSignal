@@ -1,6 +1,7 @@
 #ifndef _INTEGER_SIGNAL_TYPE_TRAITS_h
 #define _INTEGER_SIGNAL_TYPE_TRAITS_h
 
+#include <stddef.h>
 #include <stdint.h>
 
 namespace IntegerSignal
@@ -14,55 +15,93 @@ namespace IntegerSignal
 	{
 		namespace TypeLimits
 		{
+			namespace Implementation
+			{
+				template<typename T, size_t Size, bool IsUnsigned>
+				struct type_limits_by_size;
+
+				template<typename T> struct type_limits_by_size<T, 1, true> { static constexpr T Max() { return static_cast<T>(UINT8_MAX); }  static constexpr T Min() { return 0; } };
+				template<typename T> struct type_limits_by_size<T, 2, true> { static constexpr T Max() { return static_cast<T>(UINT16_MAX); } static constexpr T Min() { return 0; } };
+				template<typename T> struct type_limits_by_size<T, 4, true> { static constexpr T Max() { return static_cast<T>(UINT32_MAX); } static constexpr T Min() { return 0; } };
+				template<typename T> struct type_limits_by_size<T, 8, true> { static constexpr T Max() { return static_cast<T>(UINT64_MAX); } static constexpr T Min() { return 0; } };
+
+				template<typename T> struct type_limits_by_size<T, 1, false> { static constexpr T Max() { return static_cast<T>(INT8_MAX); }  static constexpr T Min() { return static_cast<T>(INT8_MIN); } };
+				template<typename T> struct type_limits_by_size<T, 2, false> { static constexpr T Max() { return static_cast<T>(INT16_MAX); } static constexpr T Min() { return static_cast<T>(INT16_MIN); } };
+				template<typename T> struct type_limits_by_size<T, 4, false> { static constexpr T Max() { return static_cast<T>(INT32_MAX); } static constexpr T Min() { return static_cast<T>(INT32_MIN); } };
+				template<typename T> struct type_limits_by_size<T, 8, false> { static constexpr T Max() { return static_cast<T>(INT64_MAX); } static constexpr T Min() { return static_cast<T>(INT64_MIN); } };
+			}
+
 			/// <summary>
 			/// Returns min/max values for supported integer types.
-			/// Specializations for each type.
+			/// Specializes all standard fundamental signed/unsigned integer types so fixed-width typedefs
+			/// (uint8_t..int64_t) and distinct fundamental types (e.g. int vs int32_t on ARM) all work.
 			/// </summary>
 			template<typename T>
 			struct type_limits;
 
-			// Specializations for unsigned types
-			template<> struct type_limits<uint8_t> { static constexpr uint8_t Max() { return UINT8_MAX; } static constexpr uint8_t Min() { return 0; } };
-			template<> struct type_limits<uint16_t> { static constexpr uint16_t Max() { return UINT16_MAX; } static constexpr uint16_t Min() { return 0; } };
-			template<> struct type_limits<uint32_t> { static constexpr uint32_t Max() { return UINT32_MAX; } static constexpr uint32_t Min() { return 0; } };
-			template<> struct type_limits<uint64_t> { static constexpr uint64_t Max() { return UINT64_MAX; } static constexpr uint64_t Min() { return 0; } };
+			// Specializations for unsigned fundamental integer types
+			template<> struct type_limits<unsigned char> : Implementation::type_limits_by_size<unsigned char, sizeof(unsigned char), true> {};
+			template<> struct type_limits<unsigned short> : Implementation::type_limits_by_size<unsigned short, sizeof(unsigned short), true> {};
+			template<> struct type_limits<unsigned int> : Implementation::type_limits_by_size<unsigned int, sizeof(unsigned int), true> {};
+			template<> struct type_limits<unsigned long> : Implementation::type_limits_by_size<unsigned long, sizeof(unsigned long), true> {};
+			template<> struct type_limits<unsigned long long> : Implementation::type_limits_by_size<unsigned long long, sizeof(unsigned long long), true> {};
 
-			// Specializations for signed types
-			template<> struct type_limits<int8_t> { static constexpr int8_t Max() { return INT8_MAX; } static constexpr int8_t Min() { return INT8_MIN; } };
-			template<> struct type_limits<int16_t> { static constexpr int16_t Max() { return INT16_MAX; } static constexpr int16_t Min() { return INT16_MIN; } };
-			template<> struct type_limits<int32_t> { static constexpr int32_t Max() { return INT32_MAX; } static constexpr int32_t Min() { return INT32_MIN; } };
-			template<> struct type_limits<int64_t> { static constexpr int64_t Max() { return INT64_MAX; } static constexpr int64_t Min() { return INT64_MIN; } };
+			// Specializations for signed fundamental integer types
+			template<> struct type_limits<signed char> : Implementation::type_limits_by_size<signed char, sizeof(signed char), false> {};
+			template<> struct type_limits<short> : Implementation::type_limits_by_size<short, sizeof(short), false> {};
+			template<> struct type_limits<int> : Implementation::type_limits_by_size<int, sizeof(int), false> {};
+			template<> struct type_limits<long> : Implementation::type_limits_by_size<long, sizeof(long), false> {};
+			template<> struct type_limits<long long> : Implementation::type_limits_by_size<long long, sizeof(long long), false> {};
 		}
 
 		namespace TypeNext
 		{
+			namespace Implementation
+			{
+				template<size_t Size> struct next_uint_by_size;
+				template<> struct next_uint_by_size<1> { using type = uint16_t; };
+				template<> struct next_uint_by_size<2> { using type = uint32_t; };
+				template<> struct next_uint_by_size<4> { using type = uint64_t; };
+				template<> struct next_uint_by_size<8> { using type = uint64_t; };
+
+				template<size_t Size> struct next_int_by_size;
+				template<> struct next_int_by_size<1> { using type = int16_t; };
+				template<> struct next_int_by_size<2> { using type = int32_t; };
+				template<> struct next_int_by_size<4> { using type = int64_t; };
+				template<> struct next_int_by_size<8> { using type = int64_t; };
+			}
+
 			/// <summary>
-			/// Promotes an unsigned type to the next larger unsigned type.
+			/// Promotes an integer type to the next larger unsigned type.
 			/// Used for intermediate calculations to prevent overflow.
 			/// </summary>
 			template<typename T> struct next_uint_type;
-			template<> struct next_uint_type<uint8_t> { using type = uint16_t; };
-			template<> struct next_uint_type<uint16_t> { using type = uint32_t; };
-			template<> struct next_uint_type<uint32_t> { using type = uint64_t; };
-			template<> struct next_uint_type<uint64_t> { using type = uint64_t; };
-			template<> struct next_uint_type<int8_t> { using type = uint16_t; };
-			template<> struct next_uint_type<int16_t> { using type = uint32_t; };
-			template<> struct next_uint_type<int32_t> { using type = uint64_t; };
-			template<> struct next_uint_type<int64_t> { using type = uint64_t; };
+			template<> struct next_uint_type<unsigned char> { using type = typename Implementation::next_uint_by_size<sizeof(unsigned char)>::type; };
+			template<> struct next_uint_type<unsigned short> { using type = typename Implementation::next_uint_by_size<sizeof(unsigned short)>::type; };
+			template<> struct next_uint_type<unsigned int> { using type = typename Implementation::next_uint_by_size<sizeof(unsigned int)>::type; };
+			template<> struct next_uint_type<unsigned long> { using type = typename Implementation::next_uint_by_size<sizeof(unsigned long)>::type; };
+			template<> struct next_uint_type<unsigned long long> { using type = typename Implementation::next_uint_by_size<sizeof(unsigned long long)>::type; };
+			template<> struct next_uint_type<signed char> { using type = typename Implementation::next_uint_by_size<sizeof(signed char)>::type; };
+			template<> struct next_uint_type<short> { using type = typename Implementation::next_uint_by_size<sizeof(short)>::type; };
+			template<> struct next_uint_type<int> { using type = typename Implementation::next_uint_by_size<sizeof(int)>::type; };
+			template<> struct next_uint_type<long> { using type = typename Implementation::next_uint_by_size<sizeof(long)>::type; };
+			template<> struct next_uint_type<long long> { using type = typename Implementation::next_uint_by_size<sizeof(long long)>::type; };
 
 			/// <summary>
 			/// Promotes an integer type to the next larger signed type.
 			/// Used for intermediate calculations to prevent overflow.
 			/// </summary>
 			template<typename T> struct next_int_type;
-			template<> struct next_int_type<uint8_t> { using type = int16_t; };
-			template<> struct next_int_type<uint16_t> { using type = int32_t; };
-			template<> struct next_int_type<uint32_t> { using type = int64_t; };
-			template<> struct next_int_type<uint64_t> { using type = int64_t; };
-			template<> struct next_int_type<int8_t> { using type = int16_t; };
-			template<> struct next_int_type<int16_t> { using type = int32_t; };
-			template<> struct next_int_type<int32_t> { using type = int64_t; };
-			template<> struct next_int_type<int64_t> { using type = int64_t; };
+			template<> struct next_int_type<unsigned char> { using type = typename Implementation::next_int_by_size<sizeof(unsigned char)>::type; };
+			template<> struct next_int_type<unsigned short> { using type = typename Implementation::next_int_by_size<sizeof(unsigned short)>::type; };
+			template<> struct next_int_type<unsigned int> { using type = typename Implementation::next_int_by_size<sizeof(unsigned int)>::type; };
+			template<> struct next_int_type<unsigned long> { using type = typename Implementation::next_int_by_size<sizeof(unsigned long)>::type; };
+			template<> struct next_int_type<unsigned long long> { using type = typename Implementation::next_int_by_size<sizeof(unsigned long long)>::type; };
+			template<> struct next_int_type<signed char> { using type = typename Implementation::next_int_by_size<sizeof(signed char)>::type; };
+			template<> struct next_int_type<short> { using type = typename Implementation::next_int_by_size<sizeof(short)>::type; };
+			template<> struct next_int_type<int> { using type = typename Implementation::next_int_by_size<sizeof(int)>::type; };
+			template<> struct next_int_type<long> { using type = typename Implementation::next_int_by_size<sizeof(long)>::type; };
+			template<> struct next_int_type<long long> { using type = typename Implementation::next_int_by_size<sizeof(long long)>::type; };
 		}
 
 		/// <summary>
@@ -88,7 +127,10 @@ namespace IntegerSignal
 			/// Type trait to detect whether a type is trivially copyable without depending on the standard library.
 			/// is_supported is false when the compiler does not expose the required intrinsic.
 			/// </summary>
-#if defined(__has_builtin)
+#if defined(_MSC_VER) || (defined(__GNUC__) && (__GNUC__ >= 5))
+			template<typename T>
+			struct is_trivially_copyable { enum { value = __is_trivially_copyable(T), is_supported = true }; };
+#elif defined(__has_builtin)
 #if __has_builtin(__is_trivially_copyable)
 			template<typename T>
 			struct is_trivially_copyable { enum { value = __is_trivially_copyable(T), is_supported = true }; };
@@ -96,9 +138,6 @@ namespace IntegerSignal
 			template<typename T>
 			struct is_trivially_copyable { enum { value = false, is_supported = false }; };
 #endif
-#elif defined(_MSC_VER) || defined(__GNUC__)
-			template<typename T>
-			struct is_trivially_copyable { enum { value = __is_trivially_copyable(T), is_supported = true }; };
 #else
 			template<typename T>
 			struct is_trivially_copyable { enum { value = false, is_supported = false }; };
@@ -157,6 +196,20 @@ namespace IntegerSignal
 			template<>
 			struct evaluation_tag<true> { using type = ConstantEvaluatedType; };
 
+#if defined(__cpp_if_consteval) \
+	|| (defined(_MSC_VER) && (_MSC_VER >= 1925)) \
+	|| (defined(__GNUC__) && (__GNUC__ >= 9))
+#define INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED 1
+#elif defined(__has_builtin)
+#if __has_builtin(__builtin_is_constant_evaluated)
+#define INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED 1
+#else
+#define INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED 0
+#endif
+#else
+#define INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED 0
+#endif
+
 			/// <summary>
 			/// Detects whether the current evaluation context is a constant-evaluated expression.
 			/// Uses the strongest compiler feature available and falls back to false when unsupported.
@@ -164,7 +217,8 @@ namespace IntegerSignal
 			/// Intended targets include Arduino boards, such as Uno 328P (AVR), 
 			/// STM32 (ARM Cortex-M), RP2040/RP2350 (ARM Cortex-M, RISC-V), and other embedded platforms.
 			/// On newer embedded compilers, this can detect constant evaluation and enable constexpr-aware dispatch.
-			/// On older AVR-style toolchains that do not expose the required compiler support, it returns false so callers remain correct and simply skip constexpr-only dispatch.
+			/// On older GCC toolchains (such as AVR GCC 7.3 and STM32F1/MapleMini GCC 4.8.3), use the value-aware
+			/// IsConstantEvaluated(a, ...) overloads which fall back to __builtin_constant_p.
 			/// 
 			/// Implementation notes:
 			/// - Uses if consteval when the compiler provides it.
@@ -179,15 +233,7 @@ namespace IntegerSignal
 					return true;
 				}
 				return false;
-#elif defined(_MSC_VER) && (_MSC_VER >= 1925)
-				return __builtin_is_constant_evaluated();
-#elif defined(__has_builtin)
-#if __has_builtin(__builtin_is_constant_evaluated)
-				return __builtin_is_constant_evaluated();
-#else
-				return false;
-#endif
-#elif defined(__GNUC__) && (__GNUC__ >= 9)
+#elif INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED
 				return __builtin_is_constant_evaluated();
 #else
 				return false;
@@ -195,8 +241,52 @@ namespace IntegerSignal
 			}
 
 			/// <summary>
-			/// Returns a tag that can be used for compile-time dispatch between constant-evaluated and runtime paths.
-			/// This matches the library's existing tag-dispatch style used by other type traits helpers.
+			/// Value-aware constant-evaluation predicate for constexpr/runtime auto-dispatch.
+			/// Uses IsConstantEvaluated() when natively supported, and falls back to __builtin_constant_p
+			/// on older GCC/Clang toolchains (e.g. STM32F1/MapleMini GCC 4.8.3, AVR GCC 7.3.0) so constexpr
+			/// contexts select the constexpr path while runtime calls keep optimized runtime dispatch.
+			/// </summary>
+#if INTEGER_SIGNAL_HAS_IS_CONSTANT_EVALUATED
+			template<typename T>
+			static constexpr bool IsConstantEvaluated(const T)
+			{
+				return IsConstantEvaluated();
+			}
+
+			template<typename T1, typename T2>
+			static constexpr bool IsConstantEvaluated(const T1, const T2)
+			{
+				return IsConstantEvaluated();
+			}
+#elif defined(__GNUC__) || defined(__clang__)
+			template<typename T>
+			static constexpr bool IsConstantEvaluated(const T a)
+			{
+				return __builtin_constant_p(a);
+			}
+
+			template<typename T1, typename T2>
+			static constexpr bool IsConstantEvaluated(const T1 a, const T2 b)
+			{
+				return __builtin_constant_p(a) && __builtin_constant_p(b);
+			}
+#else
+			template<typename T>
+			static constexpr bool IsConstantEvaluated(const T)
+			{
+				return false;
+			}
+
+			template<typename T1, typename T2>
+			static constexpr bool IsConstantEvaluated(const T1, const T2)
+			{
+				return false;
+			}
+#endif
+
+			/// <summary>
+			/// Returns a compile-time capability tag reflecting whether IsConstantEvaluated() is true in a constant-evaluated context.
+			/// Note: because template arguments are always constant-evaluated, this reflects compiler capability rather than dynamic call-site context.
 			/// </summary>
 			static constexpr typename evaluation_tag<IsConstantEvaluated()>::type GetEvaluationTag()
 			{
@@ -252,58 +342,65 @@ namespace IntegerSignal
 			/// Type trait to detect unsigned types.
 			/// </summary>
 			template<typename T> struct is_unsigned { enum { value = false }; };
-			template<> struct is_unsigned<uint8_t> { enum { value = true }; };
-			template<> struct is_unsigned<uint16_t> { enum { value = true }; };
-			template<> struct is_unsigned<uint32_t> { enum { value = true }; };
-			template<> struct is_unsigned<uint64_t> { enum { value = true }; };
+			template<> struct is_unsigned<unsigned char> { enum { value = true }; };
+			template<> struct is_unsigned<unsigned short> { enum { value = true }; };
+			template<> struct is_unsigned<unsigned int> { enum { value = true }; };
+			template<> struct is_unsigned<unsigned long> { enum { value = true }; };
+			template<> struct is_unsigned<unsigned long long> { enum { value = true }; };
 
 			/// <summary>
 			/// Type trait to detect signed types.
 			/// </summary>
 			template<typename T> struct is_signed { enum { value = false }; };
-			template<> struct is_signed<int8_t> { enum { value = true }; };
-			template<> struct is_signed<int16_t> { enum { value = true }; };
-			template<> struct is_signed<int32_t> { enum { value = true }; };
-			template<> struct is_signed<int64_t> { enum { value = true }; };
+			template<> struct is_signed<signed char> { enum { value = true }; };
+			template<> struct is_signed<short> { enum { value = true }; };
+			template<> struct is_signed<int> { enum { value = true }; };
+			template<> struct is_signed<long> { enum { value = true }; };
+			template<> struct is_signed<long long> { enum { value = true }; };
 
 			/// <summary>
 			/// Provides a tag type for unsigned types for tag dispatch.
 			/// Used to select implementation for unsigned/signed types.
 			/// </summary>
 			template<typename T> struct IsUnsignedType { typedef TypeDispatch::FalseType type; };
-			template<> struct IsUnsignedType<uint8_t> { typedef TypeDispatch::TrueType type; };
-			template<> struct IsUnsignedType<uint16_t> { typedef TypeDispatch::TrueType type; };
-			template<> struct IsUnsignedType<uint32_t> { typedef TypeDispatch::TrueType type; };
-			template<> struct IsUnsignedType<uint64_t> { typedef TypeDispatch::TrueType type; };
+			template<> struct IsUnsignedType<unsigned char> { typedef TypeDispatch::TrueType type; };
+			template<> struct IsUnsignedType<unsigned short> { typedef TypeDispatch::TrueType type; };
+			template<> struct IsUnsignedType<unsigned int> { typedef TypeDispatch::TrueType type; };
+			template<> struct IsUnsignedType<unsigned long> { typedef TypeDispatch::TrueType type; };
+			template<> struct IsUnsignedType<unsigned long long> { typedef TypeDispatch::TrueType type; };
 
 			/// <summary>
 			/// make_unsigned / make_signed replacements (no <type_traits> dependency).
 			/// Maps signed -> corresponding unsigned and unsigned -> identity.
 			/// </summary>
 			template<typename T> struct make_unsigned { using type = T; };
-			template<> struct make_unsigned<int8_t> { using type = uint8_t; };
-			template<> struct make_unsigned<int16_t> { using type = uint16_t; };
-			template<> struct make_unsigned<int32_t> { using type = uint32_t; };
-			template<> struct make_unsigned<int64_t> { using type = uint64_t; };
+			template<> struct make_unsigned<signed char> { using type = unsigned char; };
+			template<> struct make_unsigned<short> { using type = unsigned short; };
+			template<> struct make_unsigned<int> { using type = unsigned int; };
+			template<> struct make_unsigned<long> { using type = unsigned long; };
+			template<> struct make_unsigned<long long> { using type = unsigned long long; };
 
-			template<> struct make_unsigned<uint8_t> { using type = uint8_t; };
-			template<> struct make_unsigned<uint16_t> { using type = uint16_t; };
-			template<> struct make_unsigned<uint32_t> { using type = uint32_t; };
-			template<> struct make_unsigned<uint64_t> { using type = uint64_t; };
+			template<> struct make_unsigned<unsigned char> { using type = unsigned char; };
+			template<> struct make_unsigned<unsigned short> { using type = unsigned short; };
+			template<> struct make_unsigned<unsigned int> { using type = unsigned int; };
+			template<> struct make_unsigned<unsigned long> { using type = unsigned long; };
+			template<> struct make_unsigned<unsigned long long> { using type = unsigned long long; };
 
 			/// <summary>
 			/// make_signed: maps unsigned -> corresponding signed and signed -> identity.
 			/// </summary>
 			template<typename T> struct make_signed { using type = T; };
-			template<> struct make_signed<uint8_t> { using type = int8_t; };
-			template<> struct make_signed<uint16_t> { using type = int16_t; };
-			template<> struct make_signed<uint32_t> { using type = int32_t; };
-			template<> struct make_signed<uint64_t> { using type = int64_t; };
+			template<> struct make_signed<unsigned char> { using type = signed char; };
+			template<> struct make_signed<unsigned short> { using type = short; };
+			template<> struct make_signed<unsigned int> { using type = int; };
+			template<> struct make_signed<unsigned long> { using type = long; };
+			template<> struct make_signed<unsigned long long> { using type = long long; };
 
-			template<> struct make_signed<int8_t> { using type = int8_t; };
-			template<> struct make_signed<int16_t> { using type = int16_t; };
-			template<> struct make_signed<int32_t> { using type = int32_t; };
-			template<> struct make_signed<int64_t> { using type = int64_t; };
+			template<> struct make_signed<signed char> { using type = signed char; };
+			template<> struct make_signed<short> { using type = short; };
+			template<> struct make_signed<int> { using type = int; };
+			template<> struct make_signed<long> { using type = long; };
+			template<> struct make_signed<long long> { using type = long long; };
 		}
 
 		namespace TypeLimits

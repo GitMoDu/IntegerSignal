@@ -303,8 +303,8 @@ namespace IntegerSignal
 
 					inline uint32_t GetScalarU32(const uint32_t numerator, const uint32_t denominator)
 					{
-						#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV))
-												return Runtime::GetScalarU32(numerator, denominator);
+#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV) && !defined(__ARM_ARCH_EXT_IDIV__))
+						return Runtime::GetScalarU32(numerator, denominator);
 #else
 						return Constexpr::GetScalarU32(numerator, denominator);
 #endif
@@ -386,7 +386,7 @@ namespace IntegerSignal
 				template<typename T>
 				static inline uint32_t GetScalarU32(const T numerator, const T denominator)
 				{
-#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV))
+#if defined(__AVR__) || ((INTPTR_MAX == INT32_MAX) && !defined(__ARM_FEATURE_IDIV) && !defined(__ARM_ARCH_EXT_IDIV__))
 					return GetScalarU32Runtime(numerator, denominator);
 #else
 					return TemplateFormat<uint32_t>::GetScalar(numerator, denominator);

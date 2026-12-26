@@ -33,7 +33,7 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
 				{
-					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
 						? GetScalarConstexpr(numerator, denominator)
 						: QFormatUnsigned::Scalar::GetScalarU8(numerator, denominator);
 				}
@@ -57,7 +57,7 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
 				{
-					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
 						? GetScalarConstexpr(numerator, denominator)
 						: QFormatUnsigned::Scalar::GetScalarU16(numerator, denominator);
 				}
@@ -81,7 +81,7 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
 				{
-					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
 						? GetScalarConstexpr(numerator, denominator)
 						: QFormatUnsigned::Scalar::GetScalarU32(numerator, denominator);
 				}
@@ -106,7 +106,7 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
 				{
-					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
 						? GetScalarConstexpr(numerator, denominator)
 						: QFormatSigned::Scalar::GetScalarS8(numerator, denominator);
 				}
@@ -131,7 +131,7 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
 				{
-					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
 						? GetScalarConstexpr(numerator, denominator)
 						: QFormatSigned::Scalar::GetScalarS16(numerator, denominator);
 				}
@@ -156,7 +156,7 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scalar_t GetScalar(const T numerator, const T denominator)
 				{
-					return TypeTraits::TypeEvaluation::IsConstantEvaluated()
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
 						? GetScalarConstexpr(numerator, denominator)
 						: QFormatSigned::Scalar::GetScalarS32(numerator, denominator);
 				}
@@ -331,38 +331,38 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr ufraction8_t GetScalarU8(const T numerator, const T denominator)
 				{
-					return QFormatUnsigned::Scalar::GetScalarU8(numerator, denominator);
+					return UFraction8::GetScalar(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr ufraction16_t GetScalarU16(const T numerator, const T denominator)
 				{
-					return QFormatUnsigned::Scalar::GetScalarU16(numerator, denominator);
+					return UFraction16::GetScalar(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr ufraction32_t GetScalarU32(const T numerator, const T denominator)
 				{
-					return QFormatUnsigned::Scalar::GetScalarU32(numerator, denominator);
+					return UFraction32::GetScalar(numerator, denominator);
 				}
 
 				// Signed fractions: Q0.6, Q0.14, Q0.30
 				template<typename T>
 				static constexpr fraction8_t GetScalarS8(const T numerator, const T denominator)
 				{
-					return QFormatSigned::Scalar::GetScalarS8(numerator, denominator);
+					return Fraction8::GetScalar(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr fraction16_t GetScalarS16(const T numerator, const T denominator)
 				{
-					return QFormatSigned::Scalar::GetScalarS16(numerator, denominator);
+					return Fraction16::GetScalar(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr fraction32_t GetScalarS32(const T numerator, const T denominator)
 				{
-					return QFormatSigned::Scalar::GetScalarS32(numerator, denominator);
+					return Fraction32::GetScalar(numerator, denominator);
 				}
 			}
 			using namespace Scalar;

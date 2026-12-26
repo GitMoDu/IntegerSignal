@@ -116,7 +116,7 @@ namespace IntegerSignal
 
 					return denominator == 0 ? SCALE_UNIT :
 						static_cast<factor_t>(LimitValue<intermediate_t>(
-							(static_cast<intermediate_t>(numerator) << GetBitShifts(SCALE_UNIT)) / denominator,
+							(static_cast<intermediate_t>(numerator) << BIT_SHIFTS) / denominator,
 							0, static_cast<intermediate_t>(SCALE_MAX)));
 				}
 
@@ -139,7 +139,7 @@ namespace IntegerSignal
 
 					return numerator < 0 ? SCALE_MIN : denominator <= 0 ? SCALE_UNIT :
 						static_cast<factor_t>(LimitValue<intermediate_t>(
-							(static_cast<intermediate_t>(numerator) << GetBitShifts(SCALE_UNIT)) / denominator,
+							(static_cast<intermediate_t>(numerator) << BIT_SHIFTS) / denominator,
 							0, static_cast<intermediate_t>(SCALE_MAX)));
 				}
 
@@ -322,7 +322,7 @@ namespace IntegerSignal
 #endif
 					}
 
-					
+
 				}
 
 				/// <summary>

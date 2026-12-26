@@ -9,8 +9,14 @@
 #include "../Tangent16.h"
 #include "../Tangent8.h"
 
-namespace IntegerSignal::Trigonometry::Lut::Generator
+namespace IntegerSignal
 {
+	namespace Trigonometry
+	{
+		namespace Lut
+		{
+			namespace Generator
+			{
 	using namespace FixedPoint::ScalarFraction;
 
 	static constexpr double DegreesToRadians(const double degrees) {
@@ -172,6 +178,9 @@ namespace IntegerSignal::Trigonometry::Lut::Generator
 		}
 
 		Serial.println(F("};"));
+	}
+			}
+		}
 	}
 }
 #endif

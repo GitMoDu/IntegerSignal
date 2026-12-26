@@ -27,6 +27,21 @@ namespace IntegerSignal
 				static constexpr uint8_t SCALE_15X = Base::SCALE_MAX;
 				static constexpr uint8_t SCALE_1X = Base::SCALE_UNIT;
 				static constexpr uint8_t SCALE_1_16X = Base::SCALE_MIN;
+
+				template<typename T>
+				static constexpr factor_t GetFactorConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetFactor(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr factor_t GetFactor(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
+						? GetFactorConstexpr(numerator, denominator)
+						: FactorScaleUnsigned::Implementation::Policy::GetFactor8(
+							numerator, denominator, TypeTraits::TypeEvaluation::Dispatch::RuntimeTag());
+				}
 			};
 
 			/// <summary>
@@ -41,6 +56,21 @@ namespace IntegerSignal
 				static constexpr uint16_t SCALE_255X = Base::SCALE_MAX;
 				static constexpr uint16_t SCALE_1X = Base::SCALE_UNIT;
 				static constexpr uint8_t SCALE_1_256X = Base::SCALE_MIN;
+
+				template<typename T>
+				static constexpr factor_t GetFactorConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetFactor(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr factor_t GetFactor(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
+						? GetFactorConstexpr(numerator, denominator)
+						: FactorScaleUnsigned::Implementation::Policy::GetFactor16(
+							numerator, denominator, TypeTraits::TypeEvaluation::Dispatch::RuntimeTag());
+				}
 			};
 
 			/// <summary>
@@ -55,6 +85,21 @@ namespace IntegerSignal
 				static constexpr uint32_t SCALE_65535X = Base::SCALE_MAX;
 				static constexpr uint32_t SCALE_1X = Base::SCALE_UNIT;
 				static constexpr uint8_t SCALE_1_65536X = Base::SCALE_MIN;
+
+				template<typename T>
+				static constexpr factor_t GetFactorConstexpr(const T numerator, const T denominator)
+				{
+					return Base::GetFactor(numerator, denominator);
+				}
+
+				template<typename T>
+				static constexpr factor_t GetFactor(const T numerator, const T denominator)
+				{
+					return TypeTraits::TypeEvaluation::IsConstantEvaluated(numerator, denominator)
+						? GetFactorConstexpr(numerator, denominator)
+						: FactorScaleUnsigned::Implementation::Policy::GetFactor32(
+							numerator, denominator, TypeTraits::TypeEvaluation::Dispatch::RuntimeTag());
+				}
 			};
 
 			/// <summary>
@@ -386,19 +431,19 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr ufactorscale8_t GetFactorU8(const T numerator, const T denominator)
 				{
-					return Constexpr::GetFactorU8(numerator, denominator);
+					return UFactorScale8::GetFactor(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr ufactorscale16_t GetFactorU16(const T numerator, const T denominator)
 				{
-					return Constexpr::GetFactorU16(numerator, denominator);
+					return UFactorScale16::GetFactor(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr ufactorscale32_t GetFactorU32(const T numerator, const T denominator)
 				{
-					return Constexpr::GetFactorU32(numerator, denominator);
+					return UFactorScale32::GetFactor(numerator, denominator);
 				}
 
 				template<typename T>
@@ -422,19 +467,19 @@ namespace IntegerSignal
 				template<typename T>
 				static constexpr scale8_t GetFactor8(const T numerator, const T denominator)
 				{
-					return Constexpr::GetFactor8(numerator, denominator);
+					return Scale8::GetFactor(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr scale16_t GetFactor16(const T numerator, const T denominator)
 				{
-					return Constexpr::GetFactor16(numerator, denominator);
+					return Scale16::GetFactor(numerator, denominator);
 				}
 
 				template<typename T>
 				static constexpr scale32_t GetFactor32(const T numerator, const T denominator)
 				{
-					return Constexpr::GetFactor32(numerator, denominator);
+					return Scale32::GetFactor(numerator, denominator);
 				}
 			}
 

@@ -225,7 +225,7 @@ namespace IntegerSignal
 		template<typename T, const uint8_t shifts>
 		static constexpr T SignedLeftShift(const T value)
 		{
-			static_assert(shifts < (sizeof(T) * 8));
+			static_assert(shifts < (sizeof(T) * 8), "shift count out of range for type T");
 			return SignedShifts::TemplateLeftShift<T, shifts>(
 				value,
 				typename TypeTraits::TypeSign::IsUnsignedType<T>::type{});
